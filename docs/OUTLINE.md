@@ -14,5 +14,5 @@ Decisions (2026-12-09): migration = **on-prem AD → Entra join + Intune**; tick
 | 8 Intune/Entra actions | sync, reboot, wipe, revoke sessions, block sign-in via Graph (opt-in `OPS_GRAPH_WRITE=1`) | **built**; gated |
 | 9 Cost meter | per-task Claude cost, monthly budget + per-task cap enforced as cost approvals, spend chip + sparkline | **built, unit-tested** |
 | 10 Scheduler | recurring agent tasks with presets (nightly health sweep, phishing review, DNS audit, patch report…) | **built, unit-tested** |
-| 11 Launch | `Start-XITConsole.cmd` one-click launcher (runs `Register-XITConsoleApp.ps1` to create the Entra app automatically), `Install-Autostart.ps1`, Dockerfile for Azure | **built** |
+| 11 Launch | `Start-XITConsole.cmd` + `Start-XITConsole.ps1` one-click launcher (checks Node, waits for the server before opening the browser, logs to data/launcher.log; runs `Register-XITConsoleApp.ps1` to create the Entra app automatically), `Install-Autostart.ps1`, Dockerfile for Azure | **built** |
 | Waiting on you | Entra app registration + sign-in (unlocks Microsoft, OneNote import), connector credentials, live verification of VERIFY endpoints, Azure subscription (Key Vault + Container Apps: cost-gated), Google Drive connection for a mirror | blocked on sign-in/connection |

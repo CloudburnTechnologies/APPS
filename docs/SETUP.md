@@ -3,9 +3,12 @@
 Time: about 20–30 minutes. Run on the always-on Windows machine that will host the console.
 
 ## 1. Install and start (one double-click)
-1. Install **Node.js 22 LTS** from https://nodejs.org/en/download (the Windows Installer `.msi`, accept the defaults).
-2. Download the code (green **Code** button › Download ZIP, or the zip link on the preview page) and unzip it, e.g. to `C:\XIT`.
-3. Open `C:\XIT\ops-console` and double-click **`Start-XITConsole.cmd`**.
+1. Install **Node.js 22 LTS** from https://nodejs.org/en/download (Windows Installer `.msi`, accept the defaults). Then **sign out of Windows and back in**, so the launcher can find it.
+2. Download the code: https://github.com/CloudburnTechnologies/APPS/archive/refs/heads/claude/quirky-gauss-omksw2.zip
+3. **Right-click the zip › Extract All › Extract.** (Double-clicking inside the zip without extracting does not work.)
+4. Open the extracted `APPS-claude-quirky-gauss-omksw2\xit-console` folder and double-click **`Start-XITConsole.cmd`**.
+   - If a blue *Windows protected your PC* box appears: **More info › Run anyway** (it's unsigned because it's our own script).
+   - A black window stays open and shows each step. If anything goes wrong it says **PROBLEM:** and what to do, and keeps the window open. Everything is also written to `xit-console\data\launcher.log`.
 
 On the first run the launcher:
 - creates `.env` with a new vault key (save the `OPS_VAULT_KEY` line in your password manager),
@@ -24,7 +27,7 @@ After that, the same double-click just starts the app. To start it automatically
 3. The window lists exactly what it will create: name *XIT Console App*, this organization only, redirect `http://localhost:8787/auth/callback`, the Graph permissions below, admin consent, and only `OPS_ADMIN_UPN` allowed to sign in. Cost: none. Type **Y** and press Enter.
 4. Green **OK** lines, then *Done*. `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` are now in `.env`, and the app starts.
 
-To run it by hand (for example to fix the app later or add the action permissions), open the `ops-console` folder, click the address bar, type `powershell` and press Enter, then run:
+To run it by hand (for example to fix the app later or add the action permissions), open the `xit-console` folder, click the address bar, type `powershell` and press Enter, then run:
 
 ```bash
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Register-XITConsoleApp.ps1
@@ -48,7 +51,7 @@ Use this only if 2A can't run. Sign in to **https://entra.microsoft.com** as a G
    - Supported account types: **Accounts in this organizational directory only (Single tenant)**
    - Redirect URI: in the dropdown choose **Public client/native (mobile & desktop)**, and in the box type `http://localhost:8787/auth/callback`
    - Click **Register**.
-2. **Copy the two IDs.** On the *Overview* page that opens, copy **Application (client) ID** and **Directory (tenant) ID**. Open `ops-console\.env` in Notepad and paste them after `ENTRA_CLIENT_ID=` and `ENTRA_TENANT_ID=` (no spaces, no quotes). Save.
+2. **Copy the two IDs.** On the *Overview* page that opens, copy **Application (client) ID** and **Directory (tenant) ID**. Open `xit-console\.env` in Notepad and paste them after `ENTRA_CLIENT_ID=` and `ENTRA_TENANT_ID=` (no spaces, no quotes). Save.
 3. **Allow PKCE sign-in.** Left menu of the app: **Manage › Authentication** › scroll to **Advanced settings** › **Allow public client flows** = **Yes** › **Save** (top).
 4. **Add permissions.** Left menu: **Manage › API permissions** › **+ Add a permission** › **Microsoft Graph** › **Delegated permissions**. Type each name in the search box and tick it, then **Add permissions**:
    `User.Read` (already there), `offline_access`, `User.Read.All`, `Directory.Read.All`, `Organization.Read.All`, `DeviceManagementManagedDevices.Read.All`, `DeviceManagementConfiguration.Read.All`, `Notes.Read.All`
@@ -63,7 +66,7 @@ Only the account in `OPS_ADMIN_UPN` can sign in, and MFA and Conditional Access 
 **Optional Intune/Entra actions** (sync, reboot, wipe, revoke sessions, block sign-in; all approval-gated except sync): set `OPS_GRAPH_WRITE=1` in `.env` and re-run the script from 2A (it adds `DeviceManagementManagedDevices.PrivilegedOperations.All`, `User.RevokeSessions.All`, `User.EnableDisableAccount.All` and consents). Manually: add those three in step 4, consent again in step 5. Then click **Re-consent** on the Microsoft connector card.
 
 ### Manual install without the launcher
-From the `ops-console` folder: `npm install`, `copy .env.example .env`, generate a vault key with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and paste it as `OPS_VAULT_KEY=`, then do 2A or 2B.
+From the `xit-console` folder: `npm install`, `copy .env.example .env`, generate a vault key with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and paste it as `OPS_VAULT_KEY=`, then do 2A or 2B.
 
 ## 3. Start it
 
@@ -88,7 +91,7 @@ Open http://localhost:8787 and sign in with Microsoft.
 Then press **Test** on each connector card. The globe turns green per service.
 
 ## 5. Script library → NinjaOne
-For each file in `ops-console/scripts/powershell/`:
+For each file in `xit-console/scripts/powershell/`:
 1. NinjaOne › Administration › Library › Automation › Add › New script. Language PowerShell, run as System, OS Windows, and paste the file contents. Add a script variable/parameter so the console can pass `-Mode report|apply`.
 2. Copy the script id from the URL and paste it into **Script library › Ninja script id**.
 3. Upload `OpsConsole-Runner.ps1` as well and map it as `runner`. Free-form PowerShell goes through this one script, and every command is approval-gated.
