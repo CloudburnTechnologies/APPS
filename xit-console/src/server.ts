@@ -10,7 +10,8 @@ import { microsoft } from "./connectors/graph.js";
 import { splashtop } from "./connectors/screenconnect.js";
 import { snapshot, testService, SERVICES } from "./registry.js";
 import { tasks, bus } from "./tasks.js";
-import { runAgentTask } from "./agent.js";
+import { runAgentTask, claudeAvailable } from "./agent.js";
+import { runPlaybook, playbookIds } from "./playbooks.js";
 import { buildRangeReport, buildTaskReport } from "./reports.js";
 import { loadLibrary, scriptMap, setScriptMap } from "./library.js";
 import { verifyLog } from "./tasklog.js";
@@ -47,7 +48,7 @@ app.get("/auth/callback", async (req, reply) => {
   return reply.redirect("/");
 });
 app.get("/auth/logout", async (req, reply) => { const u = req.cookies.ops_sid && req.unsignCookie(req.cookies.ops_sid); if (u && u.valid && u.value) sessions.delete(u.value); reply.clearCookie("ops_sid", { path: "/" }); return reply.redirect("/"); });
-app.get("/auth/me", async (req) => ({ user: currentUser(req) ?? null, msConfigured: microsoft.isConfigured(), dev: config.devNoAuth }));
+app.get("/auth/me", async (req) => ({ user: currentUser(req) ?? null, msConfigured: microsoft.isConfigured(), dev: config.devNoAuth, claude: claudeAvailable() }));
 
 app.addHook("preHandler", async (req, reply) => {
   if (!req.url.startsWith("/api/")) return;
@@ -102,6 +103,7 @@ app.get("/api/tasks/:id/log", async (req, reply) => {
 app.post("/api/tasks", async (req) => {
   const b = req.body as { title?: string; prompt: string; ticketId?: number };
   if (!b.prompt?.trim()) throw new Error("prompt required");
+  if (!claudeAvailable()) throw new Error("Free-form asks need a Claude API key (pay-as-you-go). Without one, use the Utilities buttons: they run built-in playbooks at no cost.");
   const { task } = tasks.create(b.title?.trim() || b.prompt.slice(0, 80), b.prompt, who(req), b.ticketId ? Number(b.ticketId) : undefined);
   void runAgentTask(task.id);
   return task;
@@ -121,9 +123,12 @@ const UTILITIES: Record<string, (d: string) => string> = {
 app.get("/api/utilities", async () => Object.keys(UTILITIES));
 app.post("/api/utilities/:action", async (req) => {
   const fn = UTILITIES[(req.params as any).action]; if (!fn) throw new Error("unknown utility");
-  const b = req.body as { device?: string; ticketId?: number };
-  const { task } = tasks.create(`${(req.params as any).action}${b.device ? ` · ${b.device}` : ""}`, fn(b.device ?? "(ask me)"), who(req), b.ticketId ? Number(b.ticketId) : undefined);
-  void runAgentTask(task.id);
+  const action = (req.params as any).action as string;
+  const b = req.body as { device?: string; ticketId?: number; engine?: "claude" | "playbook" };
+  const useClaude = b.engine === "claude" || (b.engine !== "playbook" && claudeAvailable());
+  if (b.engine === "claude" && !claudeAvailable()) throw new Error("Claude mode needs a Claude API key; leave it on Built-in.");
+  const { task } = tasks.create(`${action}${b.device ? ` · ${b.device}` : ""}${useClaude ? "" : " (built-in)"}`, fn(b.device ?? "(ask me)"), who(req), b.ticketId ? Number(b.ticketId) : undefined);
+  if (useClaude) void runAgentTask(task.id); else void runPlaybook(task.id, action, b.device);
   return task;
 });
 
@@ -183,8 +188,12 @@ app.post("/api/schedules", async (req) => schedules.upsert(req.body as any));
 app.delete("/api/schedules/:id", async (req) => { schedules.remove((req.params as any).id); return { ok: true }; });
 setInterval(() => {
   for (const s of dueNow()) {
+    // "playbook:<utility>[:<device>]" runs a built-in playbook (no Claude); anything else is a Claude prompt.
+    const pb = /^playbook:([a-z]+)(?::(.+))?$/i.exec(s.prompt.trim());
     const { task } = tasks.create(`⏱ ${s.name}`, s.prompt, `schedule:${s.id}`, s.ticketId);
-    void runAgentTask(task.id);
+    if (pb && playbookIds.includes(pb[1].toLowerCase())) void runPlaybook(task.id, pb[1].toLowerCase(), pb[2]?.trim());
+    else if (claudeAvailable()) void runAgentTask(task.id);
+    else { tasks.log(task.id)?.error("skipped: this schedule is a Claude prompt and no Claude API key is set. Use playbook:<utility>:<device> instead."); tasks.update(task.id, { status: "failed", error: "no Claude API key", finishedAt: new Date().toISOString() }); }
   }
 }, 20_000).unref();
 

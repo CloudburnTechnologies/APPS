@@ -79,7 +79,7 @@ Open http://localhost:8787 and sign in with Microsoft.
 ## 4. Connect services (Credentials tab, or `npm run vault:set -- <name>`)
 | Service | Where to get it | Vault names |
 |---|---|---|
-| Claude | console.anthropic.com › API keys (or run `ant auth login` on this machine) | `anthropic.apiKey` |
+| Claude (**optional**, pay per use) | Skip it if you don't want to pay: the Utilities buttons run built-in playbooks for free. A key only adds free-form asks and AI judgment. console.anthropic.com › API keys | `anthropic.apiKey` |
 | NinjaOne | Administration › Apps › API › Add client app: API Services (machine-to-machine), scopes Monitoring + Management + Control, grant Client Credentials | `ninjaone.baseUrl` (e.g. `https://app.ninjarmm.com`), `ninjaone.clientId`, `ninjaone.clientSecret` |
 | ScreenConnect | Admin › Extensions › install **RESTful API Manager**, set `RESTfulAuthenticationSecret` | `screenconnect.baseUrl`, `screenconnect.extensionUrl` (`https://<host>/App_Extensions/<extension-guid>`), `screenconnect.secret` |
 | IRONSCALES | Settings › Account Settings › General & Security: APP API token + Company ID | `ironscales.apiKey`, `ironscales.companyId` (optional `ironscales.scope`, default `company.all`; `ironscales.classifierEmail`) |
@@ -107,6 +107,9 @@ Pages land in `documentation/onenote/<Notebook>/<Section>/<Page>.md` with images
 
 ## 7. Verify NinjaOne endpoints on your tenant
 Endpoints flagged `VERIFY` in `src/connectors/ninjaone.ts` (os-patches filter, patch apply, ticket comment multipart fields, activity field names) came from community module source. Check them against `https://<your-region>.ninjarmm.com/apidocs-beta/` with a test device and a test ticket before running against clients. If adding a ticket note returns 401/403/405, create a second Ninja API client using the Authorization Code grant and store its refresh token as `ninjaone.refreshToken`.
+
+## Without a Claude API key (free)
+Everything except the ask bar works. Each Utilities button runs a built-in playbook: the same NinjaOne/IRONSCALES/Cloudflare/GitHub/WordPress calls, approval gates, `.txt` log, PDF report and NinjaOne internal note, with the rules in code instead of Claude's judgment. Schedules can run them too: set the schedule's prompt to `playbook:<utility>:<device>`, e.g. `playbook:health:FRONTDESK-01` or `playbook:dnsaudit`.
 
 ## Cost controls
 **Automation & cost** tab: set a monthly Claude budget (default $50) and a per-task cap (default $2). Each task shows its cost. Going over either limit holds the task for your approval before Claude spends more.

@@ -61,7 +61,9 @@
       <div class="util-form">
         <label>Device (Ninja device id or name)<input id="utilDevice" placeholder="e.g. 1042 or FRONTDESK-01"></label>
         <label>Ninja ticket # (optional)<input id="utilTicket" inputmode="numeric"></label>
+        <label>Engine<select id="utilEngine"><option value="playbook">Built-in playbook (free)</option><option value="claude">Claude agent (API key, pay per use)</option></select></label>
       </div>
+      <p id="noClaude" class="hint" hidden>No Claude API key: that's fine. These buttons run built-in playbooks through NinjaOne, IRONSCALES, Cloudflare, GitHub and WordPress, with the same approvals, .txt logs, PDF reports and ticket notes, at no cost. A Claude key is optional; it only adds free-form asks and AI judgment.</p>
       <div class="util-grid">
         <button class="util" data-util="cleanup"><b>PC cleanup</b><small>report → apply temp/WU/DO caches</small></button>
         <button class="util" data-util="health"><b>Health check</b><small>disk, SMART, Defender, BitLocker, events</small></button>

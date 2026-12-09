@@ -10,7 +10,11 @@ const api = async (path, opts = {}) => {
   if (!r.ok) throw new Error(data?.error ?? r.statusText);
   return data;
 };
-const toast = (msg) => console.info(msg);
+const toast = (msg, bad = false) => {
+  let t = $("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.append(t); }
+  t.textContent = msg; t.className = bad ? "bad" : ""; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), bad ? 9000 : 4000);
+};
+window.addEventListener("unhandledrejection", (e) => { if (e.reason?.message !== "signed out") toast(e.reason?.message ?? String(e.reason), true); });
 
 // ---------- auth ----------
 function showSignin(hint = "") { $("#signin").hidden = false; $("#app").hidden = true; $("#signinHint").textContent = hint; }
@@ -58,16 +62,25 @@ async function start(me) {
   }));
 
   // ---------- ask / utilities ----------
+  // No Claude API key: Utilities run built-in playbooks (free); the ask bar needs Claude.
+  const eng = $("#utilEngine");
+  if (!me.claude) {
+    $("#askPrompt").placeholder = "Free-form asks need a Claude API key (optional). Use the Utilities buttons below: they work free.";
+    eng.value = "playbook"; eng.querySelector('option[value="claude"]').disabled = true;
+    $("#noClaude").hidden = false;
+  } else eng.value = "claude";
   $("#ask").addEventListener("submit", async (e) => {
     e.preventDefault();
     const prompt = $("#askPrompt").value.trim(); if (!prompt) return;
+    if (!me.claude) { toast("Free-form asks need a Claude API key. The Utilities buttons below run built-in playbooks at no cost.", true); openTab("utilities"); return; }
     await api("/tasks", { method: "POST", body: { prompt, ticketId: $("#askTicket").value || undefined } });
     $("#askPrompt").value = ""; openTab("tasks");
   });
   document.querySelectorAll("[data-util]").forEach(b => b.addEventListener("click", async () => {
     const device = $("#utilDevice").value.trim();
     if (!["alerts", "phishing", "dnsaudit", "github", "wordpress"].includes(b.dataset.util) && !device) { $("#utilDevice").focus(); return; }
-    await api(`/utilities/${b.dataset.util}`, { method: "POST", body: { device, ticketId: $("#utilTicket").value || undefined } });
+    await api(`/utilities/${b.dataset.util}`, { method: "POST", body: { device, ticketId: $("#utilTicket").value || undefined, engine: eng.value } });
+    toast(`${b.querySelector("b").textContent} started (${eng.value === "claude" ? "Claude" : "built-in"}). Watch it in Tasks & approvals.`);
     openTab("tasks");
   }));
   $("#splashBtn").addEventListener("click", async () => window.open((await api("/splashtop")).url, "_blank", "noopener"));

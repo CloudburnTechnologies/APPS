@@ -107,7 +107,7 @@ function searchDocs(q: string) {
   return hits.length ? hits.join("\n") : "no matches";
 }
 
-async function execute(task: Task, log: TaskLog, name: string, input: any): Promise<string> {
+export async function execute(task: Task, log: TaskLog, name: string, input: any): Promise<string> {
   // 1. classify (code-enforced gates)
   let declared: { readOnly?: boolean; gates?: Gate[] } | undefined;
   if (name === "ninja_run_library_script") {
@@ -200,10 +200,34 @@ async function execute(task: Task, log: TaskLog, name: string, input: any): Prom
   }
 }
 
+export type Finding = { severity: "info" | "warning" | "critical"; device: string; finding: string; action: string };
+export type Finished = { summary: string; findings: Finding[]; ticket_note: string };
+
+/** True when a Claude API key is available. Without one, Utilities run the built-in playbooks (no cost). */
+export function claudeAvailable() { return vault.has("anthropic.apiKey") || !!process.env.ANTHROPIC_API_KEY; }
+
+/** Shared ending for agent tasks and playbooks: log, NinjaOne internal note, PDF report. */
+export async function completeTask(taskId: string, finished: Finished) {
+  const task = tasks.get(taskId)!;
+  const log = tasks.log(taskId)!;
+  log.info(`SUMMARY: ${finished.summary}`);
+  for (const f of finished.findings) log.info(`FINDING [${f.severity}] ${f.device}: ${f.finding} -> ${f.action}`);
+  tasks.update(taskId, { summary: finished.summary, findings: finished.findings });
+  if (task.ticketId) {
+    try {
+      await ninja.addInternalNote(task.ticketId, `${finished.ticket_note}\n\n[XIT Console task ${task.id}]`);
+      log.info(`internal note added to ticket #${task.ticketId}`);
+    } catch (e) { log.error(`ticket note failed: ${(e as Error).message}`); }
+  }
+  const report = await buildTaskReport(tasks.get(taskId)!);
+  log.info(`report: ${report}`);
+  tasks.update(taskId, { status: "done", finishedAt: new Date().toISOString(), reportFile: report });
+}
+
 function client() {
   const apiKey = vault.has("anthropic.apiKey") ? vault.get("anthropic.apiKey", "agent") : undefined;
   try { return new Anthropic(apiKey ? { apiKey } : {}); } // falls back to ANTHROPIC_API_KEY / `ant auth login` profile
-  catch (e) { throw new Error(`Claude not connected: save anthropic.apiKey in Credentials or run \`ant auth login\` on this machine (${(e as Error).message})`); }
+  catch (e) { throw new Error(`Claude is not connected (no API key). The Utilities buttons still work without it; free-form asks need a Claude API key (${(e as Error).message})`); }
 }
 
 export async function runAgentTask(taskId: string) {
@@ -212,7 +236,7 @@ export async function runAgentTask(taskId: string) {
   tasks.update(taskId, { status: "running" });
   const anthropic = client();
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: `${task.prompt}${task.ticketId ? `\n\nNinjaOne ticket: #${task.ticketId}` : ""}` }];
-  let finished: { summary: string; findings: unknown[]; ticket_note: string } | undefined;
+  let finished: Finished | undefined;
 
   // Budget gate before spending anything
   const budget = getSettings();
@@ -268,19 +292,7 @@ export async function runAgentTask(taskId: string) {
     }
     if (!finished) throw new Error("agent stopped without calling finish_task (turn limit)");
 
-    log.info(`SUMMARY: ${finished.summary}`);
-    for (const f of finished.findings as any[]) log.info(`FINDING [${f.severity}] ${f.device}: ${f.finding} -> ${f.action}`);
-    tasks.update(taskId, { summary: finished.summary, findings: finished.findings });
-
-    if (task.ticketId) {
-      try {
-        await ninja.addInternalNote(task.ticketId, `${finished.ticket_note}\n\n[XIT Console task ${task.id}]`);
-        log.info(`internal note added to ticket #${task.ticketId}`);
-      } catch (e) { log.error(`ticket note failed: ${(e as Error).message}`); }
-    }
-    const report = await buildTaskReport(tasks.get(taskId)!);
-    log.info(`report: ${report}`);
-    tasks.update(taskId, { status: "done", finishedAt: new Date().toISOString(), reportFile: report });
+    await completeTask(taskId, finished);
   } catch (e) {
     log.error((e as Error).message);
     tasks.update(taskId, { status: "failed", error: (e as Error).message, finishedAt: new Date().toISOString() });

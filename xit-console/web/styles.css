@@ -100,3 +100,8 @@ dialog::backdrop { background: #000a; }
 select { background: #0b1220; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .days-pick { display: flex; gap: 6px; margin: -4px 0 12px; }
 .days-pick label { display: flex; gap: 4px; align-items: center; color: var(--muted); }
+
+.util-form select { background: var(--panel, #0f172a); color: inherit; border: 1px solid #263248; border-radius: 8px; padding: 8px 10px; }
+.hint { margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; background: rgba(46,160,67,.12); border: 1px solid rgba(46,160,67,.35); color: #b7f0c4; font-size: 13px; }
+#toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; max-width: 420px; padding: 12px 14px; border-radius: 10px; background: #13233d; border: 1px solid #2c4a75; color: #e6edf7; box-shadow: 0 8px 30px rgba(0,0,0,.4); font-size: 14px; }
+#toast.bad { background: #3a1418; border-color: #a33a45; }
