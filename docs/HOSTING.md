@@ -18,5 +18,5 @@ Workers Paid ($5/mo base + usage) lifts most limits, but the app would need re-a
 3. **Production later: Azure.** Container Apps (or App Service) + **Azure Key Vault** in place of the local vault + Entra sign-in. Fits the Microsoft stack; low monthly cost at this scale. The vault module (`src/vault.ts`) is written so Key Vault can replace it behind the same interface. A `Dockerfile` is ready in `ops-console/`; the deploy itself waits for your go-ahead because it adds Azure cost.
 
 ## Costs that are NOT hosting (these go through your approval)
-- **Claude API usage** is billed per token by Anthropic. Each agent task is a few cents to tens of cents depending on how much it reads. The console shows each task; a usage/cost meter is on the Phase 2 list.
+- **Claude API usage** is billed per token by Anthropic. Each agent task is a few cents to tens of cents depending on how much it reads. The console shows the cost of each task, and the Automation & cost tab enforces a monthly budget and a per-task cap as approval prompts.
 - Any Microsoft licenses (Entra ID P1 / Intune / Business Premium) needed for the migration are approval-gated (`cost`).
