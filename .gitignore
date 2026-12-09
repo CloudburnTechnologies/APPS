@@ -1,0 +1,8 @@
+node_modules/
+.env
+ops-console/data/
+*.log
+.DS_Store
+# OneNote content is company documentation: keep it in the private repo only.
+# Remove the next line if this repo must never hold documentation.
+# documentation/onenote/

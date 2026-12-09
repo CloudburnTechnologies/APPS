@@ -1,0 +1,36 @@
+{
+  "name": "cloudburn-ops-console",
+  "version": "0.1.0",
+  "description": "CloudBurn Ops Console: Claude-driven RMM operations (NinjaOne, ScreenConnect, M365) with approval gates, logs and reports",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "onenote:import": "tsx src/tools/onenote-import.ts",
+    "vault:set": "tsx src/tools/vault-cli.ts"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@azure/msal-node": "^7.2.4",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.8",
+    "pdfkit": "^0.21.0",
+    "three": "^0.187.0",
+    "turndown": "^7.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
+    "@types/turndown": "^5.0.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

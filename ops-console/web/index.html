@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudBurn Ops Console</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="flame"></span>CloudBurn <b>Ops Console</b></div>
+    <form id="ask" class="ask">
+      <input id="askPrompt" placeholder="Ask the agent… e.g. “Clean up FRONTDESK-01 and check updates”" autocomplete="off">
+      <input id="askTicket" placeholder="Ticket #" inputmode="numeric" class="ticket">
+      <button>Run</button>
+    </form>
+    <div class="who"><span id="pendingBadge" class="badge" hidden>0</span><span id="user"></span></div>
+  </header>
+
+  <section id="signin" class="signin" hidden>
+    <h1>Sign in</h1>
+    <p>This console is restricted to the admin Microsoft account.</p>
+    <a class="btn primary" href="/auth/login">Sign in with Microsoft</a>
+    <p id="signinHint" class="muted"></p>
+  </section>
+
+  <main id="app" hidden>
+    <!-- 16:9 connection globe -->
+    <section class="globe-wrap" aria-label="Connection globe">
+      <canvas id="globe"></canvas>
+      <div class="globe-hud">
+        <div class="legend">
+          <span><i class="dot ok"></i>connected</span><span><i class="dot warn"></i>not configured</span>
+          <span><i class="dot err"></i>error</span><span><i class="dot planned"></i>planned</span>
+        </div>
+        <div class="timeline">
+          <button id="tlPlay" title="Replay activity">▶</button>
+          <input id="tlSlider" type="range" min="0" max="14" value="14">
+          <span id="tlLabel">live</span>
+        </div>
+      </div>
+      <div id="nodeCard" class="node-card" hidden></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button data-tab="utilities" class="active">Utilities</button>
+      <button data-tab="tasks">Tasks &amp; approvals <span id="tabBadge" class="badge" hidden></span></button>
+      <button data-tab="connectors">Connectors</button>
+      <button data-tab="credentials">Credentials</button>
+      <button data-tab="reports">Reports</button>
+      <button data-tab="docs">Documentation</button>
+      <button data-tab="library">Script library</button>
+    </nav>
+
+    <section id="tab-utilities" class="panel">
+      <div class="util-form">
+        <label>Device (Ninja device id or name)<input id="utilDevice" placeholder="e.g. 1042 or FRONTDESK-01"></label>
+        <label>Ninja ticket # (optional)<input id="utilTicket" inputmode="numeric"></label>
+      </div>
+      <div class="util-grid">
+        <button class="util" data-util="cleanup"><b>PC cleanup</b><small>report → apply temp/WU/DO caches</small></button>
+        <button class="util" data-util="health"><b>Health check</b><small>disk, SMART, Defender, BitLocker, events</small></button>
+        <button class="util" data-util="updates"><b>Updates</b><small>pending patches; install needs approval</small></button>
+        <button class="util" data-util="readiness"><b>Entra/Intune readiness</b><small>migration blockers per device</small></button>
+        <button class="util" data-util="alerts"><b>Alert triage</b><small>all active Ninja alerts</small></button>
+        <button class="util" id="splashBtn"><b>Splashtop</b><small>open console (manual session)</small></button>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="panel" hidden>
+      <h2>Waiting for your approval</h2>
+      <div id="approvals" class="list"></div>
+      <h2>Tasks</h2>
+      <div id="tasks" class="list"></div>
+    </section>
+
+    <section id="tab-connectors" class="panel" hidden>
+      <div id="connectors" class="conn-grid"></div>
+    </section>
+
+    <section id="tab-credentials" class="panel" hidden>
+      <form id="credForm" class="cred-form">
+        <input name="name" placeholder="service.key  (e.g. ninjaone.clientSecret)" required>
+        <input name="account" placeholder="account / tenant (optional)">
+        <input name="value" type="password" placeholder="value (stored encrypted, never shown again)" required autocomplete="new-password">
+        <button>Save</button>
+      </form>
+      <p class="muted">Secrets are AES-256-GCM encrypted on this machine. They are never sent to the browser or to Claude. Microsoft access uses your sign-in (OAuth), not a stored password.</p>
+      <table class="tbl"><thead><tr><th>Name</th><th>Service</th><th>Account</th><th>Updated</th><th>Last used</th><th></th></tr></thead><tbody id="creds"></tbody></table>
+      <details><summary>Access audit</summary><pre id="credAudit" class="pre"></pre></details>
+    </section>
+
+    <section id="tab-reports" class="panel" hidden>
+      <form id="rangeForm" class="cred-form">
+        <label>From <input type="date" name="from" required></label>
+        <label>To <input type="date" name="to" required></label>
+        <button>Build PDF</button>
+      </form>
+      <div id="reports" class="list"></div>
+    </section>
+
+    <section id="tab-docs" class="panel docs" hidden>
+      <aside id="docTree" class="doc-tree"></aside>
+      <article id="docView" class="doc-view"><p class="muted">Pick a page. OneNote imports appear under <code>onenote/</code>.</p></article>
+    </section>
+
+    <section id="tab-library" class="panel" hidden>
+      <p class="muted">Upload each script to NinjaOne (Administration › Library › Automation), then paste the Ninja script id here so the agent can run it. Upload <code>OpsConsole-Runner.ps1</code> too and map it as <code>runner</code> for free-form PowerShell.</p>
+      <div id="library" class="list"></div>
+    </section>
+  </main>
+
+  <dialog id="logDialog"><form method="dialog"><pre id="logText" class="pre"></pre><button>Close</button></form></dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
