@@ -73,6 +73,31 @@ const TOOL_RULES: Record<string, { readOnly: boolean; gates?: Gate[] }> = {
   graph_assign_license: { readOnly: false, gates: ["cost", "user_impact"] },
   graph_create_user: { readOnly: false, gates: ["new_account", "cost"] },
   connector_add: { readOnly: false, gates: ["new_service"] },
+  // IRONSCALES
+  ironscales_list_incidents: { readOnly: true },
+  ironscales_incident_details: { readOnly: true },
+  ironscales_classify_incident: { readOnly: false, gates: ["user_impact"] }, // remediates mail in user mailboxes
+  // Cloudflare
+  cloudflare_list_zones: { readOnly: true },
+  cloudflare_list_dns: { readOnly: true },
+  cloudflare_mail_audit: { readOnly: true },
+  cloudflare_change_dns: { readOnly: false, gates: ["user_impact"] }, // DNS changes can break mail/web
+  // GitHub
+  github_list_repos: { readOnly: true },
+  github_failed_runs: { readOnly: true },
+  github_dependabot_alerts: { readOnly: true },
+  // WordPress
+  wordpress_list_sites: { readOnly: true },
+  wordpress_plugins: { readOnly: true },
+  wordpress_set_plugin_status: { readOnly: false, gates: ["user_impact"] },
+  // Microsoft Graph / Intune actions
+  graph_intune_sync: { readOnly: false },
+  graph_intune_reboot: { readOnly: false, gates: ["user_impact"] },
+  graph_intune_wipe: { readOnly: false, gates: ["destructive", "user_impact"] },
+  graph_revoke_sessions: { readOnly: false, gates: ["user_impact"] },
+  graph_disable_user: { readOnly: false, gates: ["user_impact", "destructive"] },
+  // spending past the Claude budget
+  budget_continue: { readOnly: false, gates: ["cost"] },
 };
 
 export function classify(ctx: ActionContext): Classification {
@@ -99,7 +124,7 @@ export function classify(ctx: ActionContext): Classification {
     if (CONFIG.test(cmd)) { gates.add("user_impact"); reasons.push("system/user configuration change"); }
   }
 
-  const rebooting = gates.has("user_impact") && (REBOOT.test(cmd) || ctx.tool === "ninja_reboot_device" || ctx.tool === "ninja_apply_patches");
+  const rebooting = gates.has("user_impact") && (REBOOT.test(cmd) || ["ninja_reboot_device", "ninja_apply_patches", "graph_intune_reboot"].includes(ctx.tool));
   if (rebooting && ctx.deviceRole === "server" && inBusinessHours(ctx.now)) {
     gates.add("server_hours"); reasons.push("server restart during business hours");
   }

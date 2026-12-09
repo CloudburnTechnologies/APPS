@@ -2,6 +2,10 @@ import { vault } from "./vault.js";
 import { ninja } from "./connectors/ninjaone.js";
 import { screenconnect } from "./connectors/screenconnect.js";
 import { microsoft } from "./connectors/graph.js";
+import { ironscales } from "./connectors/ironscales.js";
+import { cloudflare } from "./connectors/cloudflare.js";
+import { github } from "./connectors/github.js";
+import { wordpress } from "./connectors/wordpress.js";
 
 /**
  * Every service the console knows about. Drives the connector buttons and the
@@ -22,11 +26,11 @@ export const SERVICES: Service[] = [
   { id: "ninjaone", mark: "N1", name: "NinjaOne", color: "#1ba1e2", category: "RMM / ticketing", kind: "live", secrets: ["ninjaone.baseUrl", "ninjaone.clientId", "ninjaone.clientSecret"] },
   { id: "screenconnect", mark: "SC", name: "ScreenConnect", color: "#e8562a", category: "Remote access", kind: "live", secrets: ["screenconnect.baseUrl", "screenconnect.extensionUrl", "screenconnect.secret"] },
   { id: "splashtop", mark: "ST", name: "Splashtop", color: "#2a9d4b", category: "Remote access", kind: "live", secrets: [] },
-  { id: "ironscales", mark: "IS", name: "IRONSCALES", color: "#5b2dd8", category: "Email security", kind: "planned", secrets: ["ironscales.apiKey"] },
+  { id: "ironscales", mark: "IS", name: "IRONSCALES", color: "#5b2dd8", category: "Email security", kind: "live", secrets: ["ironscales.apiKey", "ironscales.companyId"] },
   { id: "appriver", mark: "AR", name: "AppRiver / Zix", color: "#00a3e0", category: "Email security", kind: "planned", secrets: [] },
-  { id: "cloudflare", mark: "CF", name: "Cloudflare", color: "#f38020", category: "DNS / edge", kind: "planned", secrets: ["cloudflare.apiToken"] },
-  { id: "github", mark: "GH", name: "GitHub", color: "#8b949e", category: "Code", kind: "planned", secrets: ["github.token"] },
-  { id: "wordpress", mark: "WP", name: "WordPress", color: "#21759b", category: "Web", kind: "planned", secrets: [] },
+  { id: "cloudflare", mark: "CF", name: "Cloudflare", color: "#f38020", category: "DNS / edge", kind: "live", secrets: ["cloudflare.apiToken"] },
+  { id: "github", mark: "GH", name: "GitHub", color: "#8b949e", category: "Code", kind: "live", secrets: ["github.token"] },
+  { id: "wordpress", mark: "WP", name: "WordPress", color: "#21759b", category: "Web", kind: "live", secrets: ["wordpress.sites"] },
   { id: "unity", mark: "U", name: "Unity", color: "#cccccc", category: "Dev", kind: "planned", secrets: [] },
   { id: "muse", mark: "M", name: "Muse", color: "#ff5aa5", category: "Apps", kind: "planned", secrets: [] },
 ];
@@ -38,6 +42,10 @@ export async function testService(id: string): Promise<{ ok: boolean; error?: st
   try {
     if (id === "ninjaone") await ninja.test();
     else if (id === "screenconnect") await screenconnect.test();
+    else if (id === "ironscales") await ironscales.test();
+    else if (id === "cloudflare") await cloudflare.test();
+    else if (id === "github") await github.test();
+    else if (id === "wordpress") await wordpress.test();
     else if (id === "microsoft") await microsoft.token();
     else if (id === "claude") { if (!vault.has("anthropic.apiKey") && !process.env.ANTHROPIC_API_KEY) throw new Error("no API key"); }
     else throw new Error("no connector yet");
@@ -62,7 +70,9 @@ export function snapshot() {
       s.secrets.length > 0 && s.secrets.every(n => vault.has(n));
     const t = lastTest.get(s.id);
     const health: Health = s.kind === "planned" && !configured ? "planned" : !configured ? "not_configured" : t && !t.ok ? "error" : "connected";
-    const accounts = [...new Set(secrets.filter(x => x.service === s.id && x.account).map(x => x.account!))];
+    const accounts = [...new Set([...secrets.filter(x => x.service === s.id && x.account).map(x => x.account!), ...(s.id === "wordpress" && configured ? safe(() => wordpress.accounts()) : [])])];
     return { ...s, configured, health, lastTest: t, accounts };
   });
 }
+
+function safe<T>(f: () => T[]): T[] { try { return f(); } catch { return []; } }

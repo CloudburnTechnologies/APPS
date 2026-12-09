@@ -16,6 +16,8 @@ export const SCOPES = [
   "User.Read.All", "Directory.Read.All", "Organization.Read.All",
   "DeviceManagementManagedDevices.Read.All", "DeviceManagementConfiguration.Read.All",
   "Notes.Read.All",
+  // Write scopes: only requested when OPS_GRAPH_WRITE=1. Every action that uses them is approval-gated.
+  ...(process.env.OPS_GRAPH_WRITE === "1" ? ["DeviceManagementManagedDevices.PrivilegedOperations.All", "User.RevokeSessions.All", "User.EnableDisableAccount.All"] : []),
 ];
 
 const cachePlugin: ICachePlugin = {
@@ -79,3 +81,13 @@ export async function graphAll<T = any>(path: string): Promise<T[]> {
   while (next) { const page: any = await graph(next); out.push(...(page.value ?? [])); next = page["@odata.nextLink"]; }
   return out;
 }
+
+/** Gated Intune / Entra actions (see policy.ts). */
+export const graphActions = {
+  findDevice: async (name: string) => (await graphAll<any>(`/deviceManagement/managedDevices?$filter=deviceName eq '${name.replace(/'/g, "''")}'&$select=id,deviceName,userPrincipalName,operatingSystem`))[0],
+  sync: (id: string) => graph(`/deviceManagement/managedDevices/${id}/syncDevice`, { method: "POST" }),
+  reboot: (id: string) => graph(`/deviceManagement/managedDevices/${id}/rebootNow`, { method: "POST" }),
+  wipe: (id: string, keepUserData: boolean) => graph(`/deviceManagement/managedDevices/${id}/wipe`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ keepUserData, keepEnrollmentData: false }) }),
+  revokeSessions: (upn: string) => graph(`/users/${encodeURIComponent(upn)}/revokeSignInSessions`, { method: "POST" }),
+  disableUser: (upn: string) => graph(`/users/${encodeURIComponent(upn)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountEnabled: false }) }),
+};

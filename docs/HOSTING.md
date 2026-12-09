@@ -15,7 +15,7 @@ Workers Paid ($5/mo base + usage) lifts most limits, but the app would need re-a
 ## Recommended path
 1. **Now: local.** `OPS_HOST=127.0.0.1`, open it on the same machine. Zero hosting cost; secrets never leave the box.
 2. **Remote access when needed: Cloudflare Tunnel + Cloudflare Access.** `cloudflared` makes an outbound-only tunnel, so there are no open firewall ports, and Access puts your Microsoft sign-in in front of it. Both have free tiers for a small team (**VERIFY** the current Zero Trust free seat count on cloudflare.com before relying on it). Free usage is very unlikely to be exceeded by one admin console.
-3. **Production later: Azure.** Container Apps (or App Service) + **Azure Key Vault** in place of the local vault + Entra sign-in. Fits the Microsoft stack; low monthly cost at this scale. The vault module (`src/vault.ts`) is written so Key Vault can replace it behind the same interface.
+3. **Production later: Azure.** Container Apps (or App Service) + **Azure Key Vault** in place of the local vault + Entra sign-in. Fits the Microsoft stack; low monthly cost at this scale. The vault module (`src/vault.ts`) is written so Key Vault can replace it behind the same interface. A `Dockerfile` is ready in `ops-console/`; the deploy itself waits for your go-ahead because it adds Azure cost.
 
 ## Costs that are NOT hosting (these go through your approval)
 - **Claude API usage** is billed per token by Anthropic. Each agent task is a few cents to tens of cents depending on how much it reads. The console shows each task; a usage/cost meter is on the Phase 2 list.

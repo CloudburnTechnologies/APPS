@@ -8,7 +8,12 @@ import { tasks, type Task } from "./tasks.js";
 import type { TaskLog } from "./tasklog.js";
 import { ninja } from "./connectors/ninjaone.js";
 import { screenconnect } from "./connectors/screenconnect.js";
-import { graphAll } from "./connectors/graph.js";
+import { graphAll, graphActions } from "./connectors/graph.js";
+import { ironscales } from "./connectors/ironscales.js";
+import { cloudflare } from "./connectors/cloudflare.js";
+import { github } from "./connectors/github.js";
+import { wordpress } from "./connectors/wordpress.js";
+import { usage, getSettings } from "./usage.js";
 import { loadLibrary, parseResult, scriptMap } from "./library.js";
 import { buildTaskReport } from "./reports.js";
 
@@ -18,7 +23,7 @@ import { buildTaskReport } from "./reports.js";
  * before anything touches a device, and every step lands in the .txt log.
  */
 
-const SYSTEM = `You are the CloudBurn Ops Console agent, an MSP systems administrator working for the admin through NinjaOne, ScreenConnect and Microsoft 365/Intune.
+const SYSTEM = `You are the CloudBurn Ops Console agent, an MSP systems administrator working for the admin through NinjaOne, ScreenConnect, Microsoft 365/Intune, IRONSCALES, Cloudflare, GitHub and WordPress.
 
 How you work:
 - Investigate before acting: identify the exact device(s) first and confirm the device name, organization and online state from NinjaOne.
@@ -49,6 +54,24 @@ const TOOLS: ToolDef[] = [
   { name: "graph_list_users", description: "List Microsoft 365 users (displayName, UPN, accountEnabled, assigned licenses).", input_schema: S({}) },
   { name: "graph_list_devices", description: "List Intune managed devices with compliance state.", input_schema: S({}) },
   { name: "graph_list_licenses", description: "List tenant license SKUs with consumed/available counts.", input_schema: S({}) },
+  { name: "ironscales_list_incidents", description: "List IRONSCALES phishing incidents. period: last_24_hours | last_week | last_month (default last_week).", input_schema: S({ period: { type: "string" } }) },
+  { name: "ironscales_incident_details", description: "Details of one IRONSCALES incident (sender, reports, links, attachments, affected mailboxes).", input_schema: S({ incident_id: { type: "integer" } }, ["incident_id"]) },
+  { name: "ironscales_classify_incident", description: "Classify an IRONSCALES incident (Attack / Spam / False Positive). Attack and Spam pull the email from all mailboxes, so it is held for approval.", input_schema: S({ incident_id: { type: "integer" }, classification: { type: "string", enum: ["Attack", "Spam", "False Positive"] }, reason: { type: "string" } }, ["incident_id", "classification", "reason"]) },
+  { name: "cloudflare_list_zones", description: "List Cloudflare zones (domains) with status and plan.", input_schema: S({}) },
+  { name: "cloudflare_list_dns", description: "List DNS records for a Cloudflare zone id.", input_schema: S({ zone_id: { type: "string" } }, ["zone_id"]) },
+  { name: "cloudflare_mail_audit", description: "Audit SPF, DKIM, DMARC and MX for a zone and list issues.", input_schema: S({ zone_id: { type: "string" }, zone_name: { type: "string" } }, ["zone_id", "zone_name"]) },
+  { name: "cloudflare_change_dns", description: "Create, update or delete a DNS record (held for approval). action: create|update|delete. record needs type, name, content (ttl 1 = auto, proxied optional).", input_schema: S({ zone_id: { type: "string" }, action: { type: "string", enum: ["create", "update", "delete"] }, record_id: { type: "string" }, record: S({ type: { type: "string" }, name: { type: "string" }, content: { type: "string" }, ttl: { type: "integer" }, proxied: { type: "boolean" }, priority: { type: "integer" } }, ["type", "name", "content"]), reason: { type: "string" } }, ["zone_id", "action", "reason"]) },
+  { name: "github_list_repos", description: "List the organization's GitHub repositories.", input_schema: S({}) },
+  { name: "github_failed_runs", description: "Recent failed GitHub Actions runs for owner/repo.", input_schema: S({ repo: { type: "string" } }, ["repo"]) },
+  { name: "github_dependabot_alerts", description: "Open Dependabot security alerts across the organization.", input_schema: S({}) },
+  { name: "wordpress_list_sites", description: "List the WordPress sites the console manages.", input_schema: S({}) },
+  { name: "wordpress_plugins", description: "List plugins (name, version, active/inactive) for a WordPress site URL.", input_schema: S({ site: { type: "string" } }, ["site"]) },
+  { name: "wordpress_set_plugin_status", description: "Activate or deactivate a WordPress plugin (held for approval).", input_schema: S({ site: { type: "string" }, plugin: { type: "string" }, status: { type: "string", enum: ["active", "inactive"] }, reason: { type: "string" } }, ["site", "plugin", "status", "reason"]) },
+  { name: "graph_intune_sync", description: "Ask an Intune-managed device to check in now (by device name).", input_schema: S({ device_name: { type: "string" } }, ["device_name"]) },
+  { name: "graph_intune_reboot", description: "Reboot an Intune-managed device (held for approval).", input_schema: S({ device_name: { type: "string" }, reason: { type: "string" } }, ["device_name", "reason"]) },
+  { name: "graph_intune_wipe", description: "Wipe/reset an Intune-managed device, e.g. before Autopilot re-provisioning (held for approval).", input_schema: S({ device_name: { type: "string" }, keep_user_data: { type: "boolean" }, reason: { type: "string" } }, ["device_name", "keep_user_data", "reason"]) },
+  { name: "graph_revoke_sessions", description: "Sign a user out of all Microsoft 365 sessions, e.g. after a compromise (held for approval).", input_schema: S({ upn: { type: "string" }, reason: { type: "string" } }, ["upn", "reason"]) },
+  { name: "graph_disable_user", description: "Block sign-in for a Microsoft 365 user (held for approval).", input_schema: S({ upn: { type: "string" }, reason: { type: "string" } }, ["upn", "reason"]) },
   { name: "docs_search", description: "Search the internal documentation (including the imported OneNote) for a phrase.", input_schema: S({ query: { type: "string" } }, ["query"]) },
   {
     name: "finish_task", description: "Finish the task with the final summary, findings and internal ticket note.",
@@ -96,7 +119,7 @@ async function execute(task: Task, log: TaskLog, name: string, input: any): Prom
   }
   const role = await deviceRole(input.device_id);
   const c = classify({ tool: name, input, deviceRole: role, declared });
-  const target = input.device_id ? `ninja:${input.device_id}` : input.session_id ? `sc:${input.session_id}` : "-";
+  const target = input.device_id ? `ninja:${input.device_id}` : input.session_id ? `sc:${input.session_id}` : input.device_name ? `intune:${input.device_name}` : input.upn ? `user:${input.upn}` : input.zone_id ? `cf:${input.zone_name ?? input.zone_id}` : input.site ? `wp:${input.site}` : input.incident_id ? `ironscales:${input.incident_id}` : "-";
   log.cmd(target, `${name} ${JSON.stringify(input)} :: gates=[${c.gates.join(",")}]`);
 
   // 2. approval gate
@@ -145,6 +168,33 @@ async function execute(task: Task, log: TaskLog, name: string, input: any): Prom
     case "graph_list_users": return clip(JSON.stringify(await graphAll("/users?$select=displayName,userPrincipalName,accountEnabled,assignedLicenses&$top=999")));
     case "graph_list_devices": return clip(JSON.stringify(await graphAll("/deviceManagement/managedDevices?$select=deviceName,operatingSystem,osVersion,complianceState,lastSyncDateTime,userPrincipalName,joinType")));
     case "graph_list_licenses": return JSON.stringify(await graphAll("/subscribedSkus?$select=skuPartNumber,consumedUnits,prepaidUnits"));
+    case "ironscales_list_incidents": return clip(JSON.stringify(await ironscales.listIncidents(input.period)));
+    case "ironscales_incident_details": return clip(JSON.stringify(await ironscales.incidentDetails(input.incident_id)));
+    case "ironscales_classify_incident": return JSON.stringify(await ironscales.classify(input.incident_id, input.classification, input.reason) ?? "classified");
+    case "cloudflare_list_zones": return JSON.stringify((await cloudflare.listZones()).map(z => ({ id: z.id, name: z.name, status: z.status, paused: z.paused, plan: z.plan?.name })));
+    case "cloudflare_list_dns": return clip(JSON.stringify(await cloudflare.listDns(input.zone_id)));
+    case "cloudflare_mail_audit": return JSON.stringify(await cloudflare.mailAudit(input.zone_id, input.zone_name));
+    case "cloudflare_change_dns": {
+      if (input.action === "delete") { if (!input.record_id) return "ERROR: record_id required"; await cloudflare.deleteDns(input.zone_id, input.record_id); return "deleted"; }
+      if (!input.record) return "ERROR: record required";
+      return JSON.stringify(input.action === "update" ? await cloudflare.updateDns(input.zone_id, input.record_id, input.record) : await cloudflare.createDns(input.zone_id, input.record));
+    }
+    case "github_list_repos": return JSON.stringify(await github.repos());
+    case "github_failed_runs": return JSON.stringify(await github.failedRuns(input.repo));
+    case "github_dependabot_alerts": return clip(JSON.stringify(await github.dependabotAlerts()));
+    case "wordpress_list_sites": return JSON.stringify(wordpress.listSites());
+    case "wordpress_plugins": return JSON.stringify(await wordpress.plugins(input.site));
+    case "wordpress_set_plugin_status": await wordpress.setPluginStatus(input.site, input.plugin, input.status); return "done";
+    case "graph_intune_sync": case "graph_intune_reboot": case "graph_intune_wipe": {
+      const d = await graphActions.findDevice(input.device_name);
+      if (!d) return `ERROR: no Intune device named ${input.device_name}`;
+      if (name === "graph_intune_sync") await graphActions.sync(d.id);
+      else if (name === "graph_intune_reboot") await graphActions.reboot(d.id);
+      else await graphActions.wipe(d.id, !!input.keep_user_data);
+      return `${name} sent to ${d.deviceName} (${d.userPrincipalName ?? "no user"})`;
+    }
+    case "graph_revoke_sessions": await graphActions.revokeSessions(input.upn); return "sessions revoked";
+    case "graph_disable_user": await graphActions.disableUser(input.upn); return "sign-in blocked";
     case "docs_search": return searchDocs(input.query);
     default: return `ERROR: unknown tool ${name}`;
   }
@@ -164,8 +214,21 @@ export async function runAgentTask(taskId: string) {
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: `${task.prompt}${task.ticketId ? `\n\nNinjaOne ticket: #${task.ticketId}` : ""}` }];
   let finished: { summary: string; findings: unknown[]; ticket_note: string } | undefined;
 
+  // Budget gate before spending anything
+  const budget = getSettings();
+  if (budget.monthlyBudgetUsd > 0 && usage.monthUsd() >= budget.monthlyBudgetUsd) {
+    const ap = await tasks.requestApproval({ taskId, tool: "budget_continue", input: {}, target: "claude", classification: { readOnly: false, gates: ["cost"], reasons: [`monthly Claude spend $${usage.monthUsd().toFixed(2)} has reached the $${budget.monthlyBudgetUsd} budget`] }, summary: "Start this task anyway (adds Claude API cost over budget)?" });
+    if (ap.status !== "approved") { log.info("not started: over monthly budget"); tasks.update(taskId, { status: "cancelled", finishedAt: new Date().toISOString(), error: "over monthly Claude budget" }); return; }
+  }
+  let capApproved = false;
+
   try {
     for (let turn = 0; turn < 40 && !finished; turn++) {
+      if (!capApproved && budget.perTaskCapUsd > 0 && usage.taskUsd(taskId) >= budget.perTaskCapUsd) {
+        const ap = await tasks.requestApproval({ taskId, tool: "budget_continue", input: {}, target: "claude", classification: { readOnly: false, gates: ["cost"], reasons: [`this task has used $${usage.taskUsd(taskId).toFixed(2)} of Claude API (cap $${budget.perTaskCapUsd})`] }, summary: "Let this task keep going past its cost cap?" });
+        if (ap.status !== "approved") throw new Error("stopped at per-task cost cap");
+        capApproved = true;
+      }
       const res = await anthropic.beta.messages.stream({
         model: config.model,
         max_tokens: 32000,
@@ -177,6 +240,8 @@ export async function runAgentTask(taskId: string) {
         fallbacks: "default",
       }).finalMessage();
 
+      const u = usage.record(taskId, res.model ?? config.model, res.usage as any);
+      log.write("USAGE", `in=${u.input} out=${u.output} cache_read=${u.cacheRead} cache_write=${u.cacheWrite} ≈ $${u.usd.toFixed(4)} (task total $${usage.taskUsd(taskId).toFixed(4)})`);
       if (res.stop_reason === "refusal") throw new Error(`model declined (${res.stop_details?.category ?? "unspecified"})`);
       messages.push({ role: "assistant", content: res.content });
       for (const b of res.content) if (b.type === "text" && b.text.trim()) log.write("AGENT", b.text.trim());

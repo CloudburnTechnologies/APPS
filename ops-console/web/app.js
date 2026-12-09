@@ -3,7 +3,7 @@ import { createGlobe } from "/globe.js";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const api = async (path, opts = {}) => {
-  const r = await fetch(`/api${path}`, { ...opts, headers: { "content-type": "application/json", "x-ops": "1", ...(opts.headers ?? {}) }, body: opts.body && JSON.stringify(opts.body) });
+  const r = await fetch(`/api${path}`, { ...opts, headers: { ...(opts.body !== undefined ? { "content-type": "application/json" } : {}), "x-ops": "1", ...(opts.headers ?? {}) }, body: opts.body && JSON.stringify(opts.body) });
   if (r.status === 401) { showSignin(); throw new Error("signed out"); }
   const ct = r.headers.get("content-type") ?? "";
   const data = ct.includes("json") ? await r.json() : await r.text();
@@ -54,7 +54,7 @@ async function start(me) {
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".panel").forEach(p => (p.hidden = p.id !== `tab-${b.dataset.tab}`));
-    ({ tasks: loadTasks, credentials: loadCreds, reports: loadReports, docs: loadDocs, library: loadLibrary })[b.dataset.tab]?.();
+    ({ tasks: loadTasks, credentials: loadCreds, reports: loadReports, docs: loadDocs, library: loadLibrary, automation: loadAutomation })[b.dataset.tab]?.();
   }));
 
   // ---------- ask / utilities ----------
@@ -66,7 +66,7 @@ async function start(me) {
   });
   document.querySelectorAll("[data-util]").forEach(b => b.addEventListener("click", async () => {
     const device = $("#utilDevice").value.trim();
-    if (b.dataset.util !== "alerts" && !device) { $("#utilDevice").focus(); return; }
+    if (!["alerts", "phishing", "dnsaudit", "github", "wordpress"].includes(b.dataset.util) && !device) { $("#utilDevice").focus(); return; }
     await api(`/utilities/${b.dataset.util}`, { method: "POST", body: { device, ticketId: $("#utilTicket").value || undefined } });
     openTab("tasks");
   }));
@@ -92,7 +92,7 @@ async function start(me) {
     $("#tasks").innerHTML = list.map(t => `
       <div class="item">
         <div class="row"><span class="title">${esc(t.title)}</span><span class="pill ${esc(t.status)}">${esc(t.status.replace("_", " "))}</span>
-          ${t.ticketId ? `<span class="pill">#${esc(t.ticketId)}</span>` : ""}<span class="muted">${new Date(t.createdAt).toLocaleString()}</span></div>
+          ${t.ticketId ? `<span class="pill">#${esc(t.ticketId)}</span>` : ""}${t.usd ? `<span class="pill">$${Number(t.usd).toFixed(3)}</span>` : ""}<span class="muted">${new Date(t.createdAt).toLocaleString()}</span></div>
         ${t.summary ? `<div>${esc(t.summary)}</div>` : ""}${t.error ? `<div style="color:var(--err)">${esc(t.error)}</div>` : ""}
         ${(t.findings ?? []).map(f => `<div class="muted">[${esc(f.severity)}] ${esc(f.device)}: ${esc(f.finding)} → ${esc(f.action)}</div>`).join("")}
         <div class="row"><button data-log="${t.id}">View log</button><a class="btn" href="/api/tasks/${t.id}/log?download=1">Download .txt</a>
@@ -107,7 +107,61 @@ async function start(me) {
   // live updates
   const es = new EventSource("/api/events");
   es.addEventListener("approval", () => { loadTasks(); });
-  es.addEventListener("task", () => { if (!$("#tab-tasks").hidden) loadTasks(); });
+  es.addEventListener("task", () => { if (!$("#tab-tasks").hidden) loadTasks(); refreshSpend(); });
+
+  // ---------- spend chip ----------
+  async function refreshSpend() {
+    const u = await api("/usage");
+    const chip = $("#spendChip");
+    chip.textContent = `$${u.monthUsd.toFixed(2)}${u.budgetUsd ? ` / $${u.budgetUsd}` : ""}`;
+    chip.classList.toggle("warn", u.pctOfBudget >= 75 && u.pctOfBudget < 100);
+    chip.classList.toggle("over", u.pctOfBudget >= 100);
+    return u;
+  }
+  refreshSpend();
+  $("#spendChip").addEventListener("click", () => openTab("automation"));
+
+  // ---------- automation & cost ----------
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const PRESETS = {
+    "Nightly health sweep": "For every online Windows server in NinjaOne, run the health-check library script and report anything at warning or critical. Do not change anything.",
+    "Weekly alert triage": "Review all active NinjaOne alerts, group them by organization and severity, and recommend actions. Do not change anything.",
+    "Daily phishing review": "List IRONSCALES incidents from the last 24 hours, summarize open ones by risk, and recommend classifications. Request approval before classifying any incident.",
+    "Weekly DNS mail audit": "For every Cloudflare zone, run the mail audit (SPF, DKIM, DMARC, MX) and list issues per domain. Do not change DNS.",
+    "Weekly GitHub security": "List open Dependabot alerts by severity and any failed GitHub Actions runs from the last week.",
+    "Patch status report": "For every Windows device in NinjaOne, list pending OS patches and devices with a pending reboot. Do not install anything.",
+  };
+  const presetSel = $("#schedForm [name=preset]");
+  for (const k of Object.keys(PRESETS)) presetSel.add(new Option(k, k));
+  presetSel.addEventListener("change", () => { if (presetSel.value) { $("#schedForm [name=prompt]").value = PRESETS[presetSel.value]; $("#schedForm [name=name]").value = presetSel.value; } });
+  $("#daysPick").innerHTML = DAYS.map((d, i) => `<label><input type="checkbox" value="${i}" ${i > 0 && i < 6 ? "checked" : ""}>${d}</label>`).join("");
+
+  async function loadAutomation() {
+    const [u, st, list] = await Promise.all([refreshSpend(), api("/settings"), api("/schedules")]);
+    $("#meterBar").style.width = `${Math.min(100, u.pctOfBudget)}%`;
+    $("#meterText").textContent = `$${u.monthUsd.toFixed(2)} this month${u.budgetUsd ? ` of $${u.budgetUsd} (${u.pctOfBudget}%)` : " (no budget set)"} · per-task cap $${u.perTaskCapUsd}`;
+    const max = Math.max(0.0001, ...u.last30.map(d => d.usd));
+    const pts = u.last30.map((d, i) => `${(i / Math.max(1, u.last30.length - 1)) * 300},${48 - (d.usd / max) * 44}`).join(" ");
+    $("#spark").hidden = !u.last30.length;
+    $("#spark").innerHTML = u.last30.length ? `<polyline points="${pts}" fill="none" stroke="#d97757" stroke-width="2" vector-effect="non-scaling-stroke"/>` : "";
+    $("#budgetForm [name=monthlyBudgetUsd]").value = st.monthlyBudgetUsd;
+    $("#budgetForm [name=perTaskCapUsd]").value = st.perTaskCapUsd;
+    $("#schedules").innerHTML = list.map(x => `<div class="item"><div class="row"><span class="title">${esc(x.name)}</span>
+        <span class="pill">${esc(x.time)} · ${x.days.map(d => DAYS[d]).join(" ")}</span><span class="pill ${x.enabled ? "done" : ""}">${x.enabled ? "enabled" : "paused"}</span>
+        <span class="muted">${x.lastRun ? "last " + esc(x.lastRun) : "never run"}</span>
+        <button data-toggle="${esc(x.id)}">${x.enabled ? "Pause" : "Enable"}</button><button data-sdel="${esc(x.id)}">Remove</button></div>
+        <div class="muted">${esc(x.prompt)}</div></div>`).join("") || `<p class="muted">No schedules yet. Pick a preset above.</p>`;
+    document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = async () => { const x = list.find(y => y.id === b.dataset.toggle); await api("/schedules", { method: "POST", body: { ...x, enabled: !x.enabled } }); loadAutomation(); });
+    document.querySelectorAll("[data-sdel]").forEach(b => b.onclick = async () => { if (confirm("Remove this schedule?")) { await api(`/schedules/${b.dataset.sdel}`, { method: "DELETE" }); loadAutomation(); } });
+  }
+  $("#budgetForm").addEventListener("submit", async (e) => { e.preventDefault(); const f = new FormData(e.target); await api("/settings", { method: "POST", body: { monthlyBudgetUsd: Number(f.get("monthlyBudgetUsd")), perTaskCapUsd: Number(f.get("perTaskCapUsd")) } }); loadAutomation(); });
+  $("#schedForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const days = [...document.querySelectorAll("#daysPick input:checked")].map(i => Number(i.value));
+    await api("/schedules", { method: "POST", body: { name: f.get("name"), time: f.get("time"), prompt: f.get("prompt"), days, enabled: true } });
+    e.target.reset(); loadAutomation();
+  });
+
 
   // ---------- connectors ----------
   function renderConnectors(services) {

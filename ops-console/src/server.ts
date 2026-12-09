@@ -14,6 +14,8 @@ import { runAgentTask } from "./agent.js";
 import { buildRangeReport, buildTaskReport } from "./reports.js";
 import { loadLibrary, scriptMap, setScriptMap } from "./library.js";
 import { verifyLog } from "./tasklog.js";
+import { usage, saveSettings, getSettings } from "./usage.js";
+import { schedules, dueNow } from "./scheduler.js";
 
 const app = Fastify({ logger: { level: "info" } });
 const loopback = ["127.0.0.1", "::1", "localhost"].includes(config.host);
@@ -88,7 +90,7 @@ app.post("/api/credentials", async (req) => {
 app.delete("/api/credentials/:name", async (req) => { vault.remove((req.params as any).name, who(req)); return { ok: true }; });
 
 // ---------- tasks / agent ----------
-app.get("/api/tasks", async () => tasks.list());
+app.get("/api/tasks", async () => tasks.list().map(t => ({ ...t, usd: +usage.taskUsd(t.id).toFixed(4) })));
 app.get("/api/tasks/:id", async (req) => tasks.get((req.params as any).id));
 app.get("/api/tasks/:id/log", async (req, reply) => {
   const t = tasks.get((req.params as any).id); if (!t) return reply.code(404).send();
@@ -111,6 +113,10 @@ const UTILITIES: Record<string, (d: string) => string> = {
   updates: d => `Check Windows updates on device ${d}: list pending OS patches in NinjaOne and run windows-updates in report mode. If security updates are pending, request approval to install them (no reboot during business hours).`,
   readiness: d => `Run the entra-readiness library script on device ${d} and assess readiness to move from on-prem AD join to Microsoft Entra join + Intune. List blockers.`,
   alerts: () => `Review all active NinjaOne alerts, group them by organization and severity, and recommend actions.`,
+  phishing: () => `List IRONSCALES incidents from the last week, summarize open ones by risk (sender, reports, affected mailboxes) and recommend a classification for each. Request approval before classifying anything.`,
+  dnsaudit: () => `For every Cloudflare zone, run the mail audit (SPF, DKIM, DMARC, MX) and report issues per domain with the exact record to add or change. Do not change DNS unless I approve it.`,
+  github: () => `List open Dependabot alerts by severity across the GitHub organization and any failed Actions runs in the most recently pushed repositories.`,
+  wordpress: () => `For every managed WordPress site, list plugins and flag inactive plugins (candidates for removal) and anything that looks outdated or abandoned. Do not change anything.`,
 };
 app.get("/api/utilities", async () => Object.keys(UTILITIES));
 app.post("/api/utilities/:action", async (req) => {
@@ -165,6 +171,22 @@ app.get("/api/docs/file", async (req, reply) => {
   if (!p.startsWith(config.docsDir + path.sep) || !fs.existsSync(p)) return reply.code(404).send();
   reply.header("content-type", "text/plain; charset=utf-8"); return fs.readFileSync(p, "utf8");
 });
+
+// ---------- usage / budget ----------
+app.get("/api/usage", async () => usage.summary());
+app.get("/api/settings", async () => getSettings());
+app.post("/api/settings", async (req) => saveSettings(req.body as any));
+
+// ---------- schedules ----------
+app.get("/api/schedules", async () => schedules.list());
+app.post("/api/schedules", async (req) => schedules.upsert(req.body as any));
+app.delete("/api/schedules/:id", async (req) => { schedules.remove((req.params as any).id); return { ok: true }; });
+setInterval(() => {
+  for (const s of dueNow()) {
+    const { task } = tasks.create(`⏱ ${s.name}`, s.prompt, `schedule:${s.id}`, s.ticketId);
+    void runAgentTask(task.id);
+  }
+}, 20_000).unref();
 
 // ---------- live events (SSE) ----------
 app.get("/api/events", (req, reply) => {

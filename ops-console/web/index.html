@@ -17,6 +17,7 @@
       <input id="askTicket" placeholder="Ticket #" inputmode="numeric" class="ticket">
       <button>Run</button>
     </form>
+    <button id="spendChip" class="spend" title="Claude API spend this month">$0.00</button>
     <div class="who"><span id="pendingBadge" class="badge" hidden>0</span><span id="user"></span></div>
   </header>
 
@@ -53,6 +54,7 @@
       <button data-tab="reports">Reports</button>
       <button data-tab="docs">Documentation</button>
       <button data-tab="library">Script library</button>
+      <button data-tab="automation">Automation &amp; cost</button>
     </nav>
 
     <section id="tab-utilities" class="panel">
@@ -66,6 +68,10 @@
         <button class="util" data-util="updates"><b>Updates</b><small>pending patches; install needs approval</small></button>
         <button class="util" data-util="readiness"><b>Entra/Intune readiness</b><small>migration blockers per device</small></button>
         <button class="util" data-util="alerts"><b>Alert triage</b><small>all active Ninja alerts</small></button>
+        <button class="util" data-util="phishing"><b>Phishing review</b><small>IRONSCALES incidents this week</small></button>
+        <button class="util" data-util="dnsaudit"><b>DNS mail audit</b><small>SPF / DKIM / DMARC on Cloudflare</small></button>
+        <button class="util" data-util="github"><b>GitHub security</b><small>Dependabot alerts + failed runs</small></button>
+        <button class="util" data-util="wordpress"><b>WordPress review</b><small>plugins across managed sites</small></button>
         <button class="util" id="splashBtn"><b>Splashtop</b><small>open console (manual session)</small></button>
       </div>
     </section>
@@ -111,6 +117,30 @@
       <p class="muted">Upload each script to NinjaOne (Administration › Library › Automation), then paste the Ninja script id here so the agent can run it. Upload <code>OpsConsole-Runner.ps1</code> too and map it as <code>runner</code> for free-form PowerShell.</p>
       <div id="library" class="list"></div>
     </section>
+
+    <section id="tab-automation" class="panel" hidden>
+      <h2>Claude API spend</h2>
+      <div class="meter"><div id="meterBar"></div></div>
+      <p id="meterText" class="muted"></p>
+      <svg id="spark" class="spark" viewBox="0 0 300 50" preserveAspectRatio="none" role="img" aria-label="Daily spend, last 30 days"></svg>
+      <form id="budgetForm" class="cred-form">
+        <label>Monthly budget (USD) <input name="monthlyBudgetUsd" type="number" min="0" step="1"></label>
+        <label>Per-task cap (USD) <input name="perTaskCapUsd" type="number" min="0" step="0.5"></label>
+        <button>Save budgets</button>
+      </form>
+      <p class="muted">Going over either limit holds the task for your approval (cost gate) before Claude spends more. 0 = no limit.</p>
+      <h2>Scheduled tasks</h2>
+      <form id="schedForm" class="cred-form">
+        <input name="name" placeholder="Name" required>
+        <input name="time" type="time" required value="02:15">
+        <select name="preset"><option value="">Custom prompt…</option></select>
+        <input name="prompt" placeholder="What should the agent do?" style="flex:1;min-width:260px" required>
+        <button>Add schedule</button>
+      </form>
+      <div id="daysPick" class="row days-pick"></div>
+      <div id="schedules" class="list"></div>
+    </section>
+
   </main>
 
   <dialog id="logDialog"><form method="dialog"><pre id="logText" class="pre"></pre><button>Close</button></form></dialog>

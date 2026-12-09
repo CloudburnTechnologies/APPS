@@ -3,7 +3,9 @@
 Time: about 30–45 minutes. Run on the always-on Windows machine that will host the console.
 
 ## 1. Install and configure
-Install Node.js 22 LTS, then run these from the repo's `ops-console` folder:
+**Quickest:** install Node.js 22 LTS, then double-click `ops-console\Start-OpsConsole.cmd`. The first run creates `.env` with a new vault key and opens it in Notepad for the Entra IDs (step 2). Run it again to start the app; it opens http://localhost:8787. To start it automatically at logon, run `Install-Autostart.ps1` once.
+
+Manual alternative, run from the repo's `ops-console` folder:
 
 ```bash
 npm install
@@ -28,7 +30,9 @@ In the Entra admin center go to App registrations › New registration:
 - Enterprise applications › this app › Properties: **Assignment required = Yes**, and assign only `jbuck@xitsolutions.com`.
 - Copy the Tenant ID and Client ID into `.env`.
 
-Only the account in `OPS_ADMIN_UPN` can sign in, MFA and Conditional Access apply as normal, and write permissions get added later, each with its approval gate.
+Only the account in `OPS_ADMIN_UPN` can sign in, and MFA and Conditional Access apply as normal.
+
+**Optional Intune/Entra actions** (sync, reboot, wipe, revoke sessions, block sign-in; all approval-gated except sync): add the delegated permissions `DeviceManagementManagedDevices.PrivilegedOperations.All`, `User.RevokeSessions.All` and `User.EnableDisableAccount.All`, grant consent, set `OPS_GRAPH_WRITE=1` in `.env`, and click **Re-consent** on the Microsoft connector card.
 
 ## 3. Start it
 
@@ -44,6 +48,10 @@ Open http://localhost:8787 and sign in with Microsoft.
 | Claude | console.anthropic.com › API keys (or run `ant auth login` on this machine) | `anthropic.apiKey` |
 | NinjaOne | Administration › Apps › API › Add client app: API Services (machine-to-machine), scopes Monitoring + Management + Control, grant Client Credentials | `ninjaone.baseUrl` (e.g. `https://app.ninjarmm.com`), `ninjaone.clientId`, `ninjaone.clientSecret` |
 | ScreenConnect | Admin › Extensions › install **RESTful API Manager**, set `RESTfulAuthenticationSecret` | `screenconnect.baseUrl`, `screenconnect.extensionUrl` (`https://<host>/App_Extensions/<extension-guid>`), `screenconnect.secret` |
+| IRONSCALES | Settings › Account Settings › General & Security: APP API token + Company ID | `ironscales.apiKey`, `ironscales.companyId` (optional `ironscales.scope`, default `company.all`; `ironscales.classifierEmail`) |
+| Cloudflare | My Profile › API Tokens › Create Token. Start read-only: Zone:Read, DNS:Read, Zone Analytics:Read. Add DNS:Edit only if you want the agent to propose DNS changes (always gated). | `cloudflare.apiToken` (optional `cloudflare.accountId` for account-owned tokens) |
+| GitHub | Fine-grained PAT, read-only: Metadata, Actions, Dependabot alerts, for the org | `github.token`, `github.org` |
+| WordPress | On each site: Users › Profile › Application Passwords (use a dedicated low-privilege admin user) | `wordpress.sites` as JSON: `[{"url":"https://site","user":"opsbot","appPassword":"xxxx xxxx"}]` |
 | Splashtop | none for now (no command API verified yet; the console opens the web console for a manual session) | optional `splashtop.consoleUrl` |
 
 Then press **Test** on each connector card. The globe turns green per service.
@@ -65,6 +73,9 @@ Pages land in `documentation/onenote/<Notebook>/<Section>/<Page>.md` with images
 
 ## 7. Verify NinjaOne endpoints on your tenant
 Endpoints flagged `VERIFY` in `src/connectors/ninjaone.ts` (os-patches filter, patch apply, ticket comment multipart fields, activity field names) came from community module source. Check them against `https://<your-region>.ninjarmm.com/apidocs-beta/` with a test device and a test ticket before running against clients. If adding a ticket note returns 401/403/405, create a second Ninja API client using the Authorization Code grant and store its refresh token as `ninjaone.refreshToken`.
+
+## Cost controls
+**Automation & cost** tab: set a monthly Claude budget (default $50) and a per-task cap (default $2). Each task shows its cost. Going over either limit holds the task for your approval before Claude spends more.
 
 ## Day-to-day
 - Type a request in the top bar (with a Ninja ticket # if there is one), or use a Utilities button.
