@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CloudBurn Ops Console</title>
+<title>XIT Console App</title>
 <meta name="claude:search" content="Preview and go-live checklist for an MSP operations console. A transparent 3D globe you can drag and spin shows each connected service around a central AI node, with a checklist of sign-in links to finish setup. Dark mission-control look, like an RMM or IT operations dashboard.">
 <style>
 /* VOICE: calm mission control, plain words
@@ -45,7 +45,7 @@ footer{color:var(--muted);font-size:13px;padding:0 max(5vw,16px) 40px;max-width:
 </style>
 </head>
 <body>
-<header><h1>CloudBurn Ops Console</h1><p>Preview: drag the globe. Live actions run in the app on your PC once the steps below are done.</p></header>
+<header><h1>XIT Console App</h1><p>Preview: drag the globe. Live actions run in the app on your PC once the steps below are done.</p></header>
 
 <section class="globe" aria-label="Connection globe">
   <canvas id="g"></canvas>
@@ -67,11 +67,11 @@ footer{color:var(--muted);font-size:13px;padding:0 max(5vw,16px) 40px;max-width:
 {
 const STEPS = [
   { t: "Connect Microsoft 365 to Claude", d: "claude.ai › Settings › Connectors › Microsoft 365 › Connect. Lets me read OneNote and Microsoft 365 from chat.", links: [["Open connector settings", "https://claude.ai/settings/connectors", 1]] },
-  { t: "Connect your PC to Claude", d: "Claude desktop app › Settings › Claude Code › Remote Control › add a folder (e.g. C:\\CloudBurn). Then tell me \"PC is connected\" and I install, configure and launch the app on it myself.", links: [["Get the Claude desktop app", "https://claude.ai/download", 1]] },
-  { t: "Create the Microsoft sign-in for the app", d: "Entra admin center › App registrations › New registration. Settings are in docs/SETUP.md step 2. Once your PC is connected I can script this; you approve the sign-in.", links: [["Open App registrations", "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade", 1]] },
+  { t: "Connect your PC to Claude", d: "Claude desktop app › Settings › Claude Code › Remote Control › add a folder (e.g. C:\\XIT). Then tell me \"PC is connected\" and I install, configure and launch the app on it myself.", links: [["Get the Claude desktop app", "https://claude.ai/download", 1]] },
+  { t: "Microsoft sign-in for the app (automatic)", d: "Nothing to set up in Entra. The first time you double-click Start-XITConsole.cmd it creates the XIT Console App sign-in for you: a Microsoft window opens, you sign in as a Global Administrator, check the list of what it will create (no cost) and type Y. If your PC blocks that, docs/SETUP.md section 2B has the exact clicks.", links: [["Exact manual clicks (2B)", "https://github.com/CloudburnTechnologies/APPS/blob/claude/quirky-gauss-omksw2/docs/SETUP.md#2b-manual-fallback-exact-clicks-about-10-minutes"]] },
   { t: "Claude API key (the app's brain)", d: "Create a key and paste it into the app's Credentials tab as anthropic.apiKey. Never paste keys into chat.", links: [["Open API keys", "https://console.anthropic.com/settings/keys", 1]] },
   { t: "Tool API keys", d: "NinjaOne: Administration › Apps › API (client credentials). Cloudflare: read-only API token. GitHub: fine-grained token. IRONSCALES: Settings › Account Settings › General & Security. ScreenConnect: install the RESTful API Manager extension. Each goes into the app's Credentials tab.", links: [["Cloudflare tokens", "https://dash.cloudflare.com/profile/api-tokens"], ["GitHub token", "https://github.com/settings/personal-access-tokens/new"], ["NinjaOne", "https://app.ninjarmm.com/"]] },
-  { t: "Start the app", d: "Install Node.js 22, download the code, double-click ops-console\\Start-OpsConsole.cmd. It opens http://localhost:8787. (Skip this if your PC is connected in step 2; I do it.)", links: [["Node.js", "https://nodejs.org/en/download"], ["Download code (zip)", "https://github.com/CloudburnTechnologies/APPS/archive/refs/heads/claude/quirky-gauss-omksw2.zip"]] },
+  { t: "Start the app", d: "Install Node.js 22, download the code, double-click ops-console\\Start-XITConsole.cmd and approve the one Microsoft sign-in. It opens http://localhost:8787. (Skip this if your PC is connected in step 2; I do it.)", links: [["Node.js", "https://nodejs.org/en/download"], ["Download code (zip)", "https://github.com/CloudburnTechnologies/APPS/archive/refs/heads/claude/quirky-gauss-omksw2.zip"]] },
 ];
 const KEY = "ops-golive";
 let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}

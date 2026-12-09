@@ -1,7 +1,7 @@
 <#
 Upload this ONE script to the NinjaOne script library as "OpsConsole Runner"
 (Language: PowerShell, Run as: System, one script variable/parameter).
-The Ops Console passes a base64 (UTF-16LE) command as the parameter.
+XIT Console App passes a base64 (UTF-16LE) command as the parameter.
 Every command it carries was already logged and, if gated, approved in the console.
 #>
 param([Parameter(Mandatory)][string]$EncodedCommand)

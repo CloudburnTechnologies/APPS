@@ -23,7 +23,7 @@ import { buildTaskReport } from "./reports.js";
  * before anything touches a device, and every step lands in the .txt log.
  */
 
-const SYSTEM = `You are the CloudBurn Ops Console agent, an MSP systems administrator working for the admin through NinjaOne, ScreenConnect, Microsoft 365/Intune, IRONSCALES, Cloudflare, GitHub and WordPress.
+const SYSTEM = `You are the XIT Console App agent, an MSP systems administrator working for the admin through NinjaOne, ScreenConnect, Microsoft 365/Intune, IRONSCALES, Cloudflare, GitHub and WordPress.
 
 How you work:
 - Investigate before acting: identify the exact device(s) first and confirm the device name, organization and online state from NinjaOne.
@@ -274,7 +274,7 @@ export async function runAgentTask(taskId: string) {
 
     if (task.ticketId) {
       try {
-        await ninja.addInternalNote(task.ticketId, `${finished.ticket_note}\n\n[Ops Console task ${task.id}]`);
+        await ninja.addInternalNote(task.ticketId, `${finished.ticket_note}\n\n[XIT Console task ${task.id}]`);
         log.info(`internal note added to ticket #${task.ticketId}`);
       } catch (e) { log.error(`ticket note failed: ${(e as Error).message}`); }
     }

@@ -1,7 +1,7 @@
 {
-  "name": "cloudburn-ops-console",
+  "name": "xit-console-app",
   "version": "0.1.0",
-  "description": "CloudBurn Ops Console: Claude-driven RMM operations (NinjaOne, ScreenConnect, M365) with approval gates, logs and reports",
+  "description": "XIT Console App: Claude-driven RMM operations (NinjaOne, ScreenConnect, M365) with approval gates, logs and reports",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

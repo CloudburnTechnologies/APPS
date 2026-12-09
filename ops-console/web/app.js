@@ -15,7 +15,7 @@ const toast = (msg) => console.info(msg);
 // ---------- auth ----------
 function showSignin(hint = "") { $("#signin").hidden = false; $("#app").hidden = true; $("#signinHint").textContent = hint; }
 const me = await fetch("/auth/me").then(r => r.json());
-if (!me.user) showSignin(me.msConfigured ? "" : "Entra app not configured yet: set ENTRA_TENANT_ID / ENTRA_CLIENT_ID in .env (see SETUP.md).");
+if (!me.user) showSignin(me.msConfigured ? "" : "Microsoft sign-in isn't set up yet. Close the app's black window, then double-click Start-XITConsole.cmd: it creates the sign-in for you (one Microsoft login + type Y).");
 else start(me);
 
 async function start(me) {

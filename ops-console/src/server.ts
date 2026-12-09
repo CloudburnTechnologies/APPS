@@ -201,4 +201,4 @@ app.get("/api/events", (req, reply) => {
 app.setErrorHandler((err: any, _req, reply) => { reply.code(err?.statusCode ?? 400).send({ error: err?.message ?? String(err) }); });
 
 await app.listen({ host: config.host, port: config.port });
-app.log.info(`Ops Console on http://${config.host}:${config.port}  (admin: ${config.adminUpn}${config.devNoAuth ? ", DEV NO-AUTH" : ""})`);
+app.log.info(`XIT Console App on http://${config.host}:${config.port}  (admin: ${config.adminUpn}${config.devNoAuth ? ", DEV NO-AUTH" : ""})`);

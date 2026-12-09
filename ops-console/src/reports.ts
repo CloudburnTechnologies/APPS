@@ -7,7 +7,7 @@ import type { Task } from "./tasks.js";
 /** PDF reports, generated on demand (per task, or for a date range). */
 
 function header(doc: PDFKit.PDFDocument, title: string, sub: string) {
-  doc.fillColor("#0b1220").fontSize(20).text("CloudBurn Ops Console", { continued: false });
+  doc.fillColor("#0b1220").fontSize(20).text("XIT Console App", { continued: false });
   doc.fillColor("#d97757").fontSize(14).text(title);
   doc.fillColor("#555").fontSize(9).text(sub).moveDown();
   doc.moveTo(doc.x, doc.y).lineTo(560, doc.y).strokeColor("#ddd").stroke().moveDown();
@@ -38,7 +38,7 @@ function writeTask(doc: PDFKit.PDFDocument, t: Task, includeLog: boolean) {
 
 function render(file: string, build: (doc: PDFKit.PDFDocument) => void): Promise<string> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "LETTER", margin: 50, info: { Title: path.basename(file), Author: "CloudBurn Ops Console" } });
+    const doc = new PDFDocument({ size: "LETTER", margin: 50, info: { Title: path.basename(file), Author: "XIT Console App" } });
     const out = fs.createWriteStream(file);
     out.on("finish", () => resolve(file)).on("error", reject);
     doc.pipe(out); build(doc); doc.end();

@@ -1,38 +1,69 @@
-# Setup: CloudBurn Ops Console (local)
+# Setup: XIT Console App (local)
 
-Time: about 30–45 minutes. Run on the always-on Windows machine that will host the console.
+Time: about 20–30 minutes. Run on the always-on Windows machine that will host the console.
 
-## 1. Install and configure
-**Quickest:** install Node.js 22 LTS, then double-click `ops-console\Start-OpsConsole.cmd`. The first run creates `.env` with a new vault key and opens it in Notepad for the Entra IDs (step 2). Run it again to start the app; it opens http://localhost:8787. To start it automatically at logon, run `Install-Autostart.ps1` once.
+## 1. Install and start (one double-click)
+1. Install **Node.js 22 LTS** from https://nodejs.org/en/download (the Windows Installer `.msi`, accept the defaults).
+2. Download the code (green **Code** button › Download ZIP, or the zip link on the preview page) and unzip it, e.g. to `C:\XIT`.
+3. Open `C:\XIT\ops-console` and double-click **`Start-XITConsole.cmd`**.
 
-Manual alternative, run from the repo's `ops-console` folder:
+On the first run the launcher:
+- creates `.env` with a new vault key (save the `OPS_VAULT_KEY` line in your password manager),
+- sets up the Microsoft sign-in for you (section 2A), so you only sign in once and type **Y**,
+- installs packages, starts the app and opens http://localhost:8787.
 
-```bash
-npm install
-```
-
-```bash
-copy .env.example .env
-```
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Paste the output into `.env` as `OPS_VAULT_KEY=...`, and save a copy in your password manager.
+After that, the same double-click just starts the app. To start it automatically at logon, right-click `Install-Autostart.ps1` › **Run with PowerShell** once.
 
 ## 2. Microsoft sign-in (Entra app registration)
-In the Entra admin center go to App registrations › New registration:
-- Name: `CloudBurn Ops Console`. Accounts in this organizational directory only.
-- Platform: **Mobile and desktop applications**, redirect URI `http://localhost:8787/auth/callback`.
-- Authentication: **Allow public client flows = Yes** (PKCE, no client secret is stored anywhere).
-- API permissions (Microsoft Graph, **delegated**): `User.Read`, `offline_access`, `User.Read.All`, `Directory.Read.All`, `Organization.Read.All`, `DeviceManagementManagedDevices.Read.All`, `DeviceManagementConfiguration.Read.All`, `Notes.Read.All`, then **Grant admin consent**.
-- Enterprise applications › this app › Properties: **Assignment required = Yes**, and assign only `jbuck@xitsolutions.com`.
-- Copy the Tenant ID and Client ID into `.env`.
+
+### 2A. Automatic (recommended): nothing to click in Entra
+`Start-XITConsole.cmd` runs `Register-XITConsoleApp.ps1` whenever `.env` has no `ENTRA_CLIENT_ID`. What you see:
+1. A black window says *Installing Microsoft.Graph.Authentication* (first time only, about a minute).
+2. A Microsoft sign-in window opens. Sign in with a **Global Administrator** account (granting tenant-wide consent needs Global Administrator or Privileged Role Administrator).
+   - If it asks *Permissions requested … Microsoft Graph Command Line Tools*, tick **Consent on behalf of your organization** and click **Accept**. That lets the script create the app; it does not give XIT Console App anything.
+3. The window lists exactly what it will create: name *XIT Console App*, this organization only, redirect `http://localhost:8787/auth/callback`, the Graph permissions below, admin consent, and only `OPS_ADMIN_UPN` allowed to sign in. Cost: none. Type **Y** and press Enter.
+4. Green **OK** lines, then *Done*. `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` are now in `.env`, and the app starts.
+
+To run it by hand (for example to fix the app later or add the action permissions), open the `ops-console` folder, click the address bar, type `powershell` and press Enter, then run:
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Register-XITConsoleApp.ps1
+```
+
+It's safe to re-run: it finds the existing *XIT Console App* and only fixes what's missing. Add `-IncludeWriteActions` for the optional Intune/Entra action permissions, and `-TenantId yourdomain.com` if your account reaches more than one tenant.
+
+**If it fails:**
+| Message | Fix |
+|---|---|
+| `Install-Module` blocked, or *untrusted repository* | Your PC blocks the PowerShell Gallery. Use 2B. |
+| `Insufficient privileges` / `Authorization_RequestDenied` | The account isn't a Global Administrator. Sign in with one, or use 2B with an admin. |
+| *AADSTS65001* or *admin approval required* at sign-in | Your tenant blocks user consent. A Global Admin must sign in (step 2 above). |
+| *There are 2 apps named 'XIT Console App'* | Delete the extra in Entra › App registrations › All applications, then run again. |
+
+### 2B. Manual fallback (exact clicks, about 10 minutes)
+Use this only if 2A can't run. Sign in to **https://entra.microsoft.com** as a Global Administrator.
+
+1. **Create the app.** Left menu: **Identity › Applications › App registrations** › **+ New registration** (top).
+   - Name: `XIT Console App`
+   - Supported account types: **Accounts in this organizational directory only (Single tenant)**
+   - Redirect URI: in the dropdown choose **Public client/native (mobile & desktop)**, and in the box type `http://localhost:8787/auth/callback`
+   - Click **Register**.
+2. **Copy the two IDs.** On the *Overview* page that opens, copy **Application (client) ID** and **Directory (tenant) ID**. Open `ops-console\.env` in Notepad and paste them after `ENTRA_CLIENT_ID=` and `ENTRA_TENANT_ID=` (no spaces, no quotes). Save.
+3. **Allow PKCE sign-in.** Left menu of the app: **Manage › Authentication** › scroll to **Advanced settings** › **Allow public client flows** = **Yes** › **Save** (top).
+4. **Add permissions.** Left menu: **Manage › API permissions** › **+ Add a permission** › **Microsoft Graph** › **Delegated permissions**. Type each name in the search box and tick it, then **Add permissions**:
+   `User.Read` (already there), `offline_access`, `User.Read.All`, `Directory.Read.All`, `Organization.Read.All`, `DeviceManagementManagedDevices.Read.All`, `DeviceManagementConfiguration.Read.All`, `Notes.Read.All`
+5. **Grant consent.** Same page: **Grant admin consent for <your org>** › **Yes**. Every row's *Status* turns to a green tick.
+6. **Lock it to you.** Left menu: **Identity › Applications › Enterprise applications** › search `XIT Console App` › open it.
+   - **Manage › Properties** › **Assignment required?** = **Yes** › **Save**.
+   - **Manage › Users and groups** › **+ Add user/group** › **Users: None Selected** › pick `jbuck@xitsolutions.com` › **Select** › **Assign**.
+7. Double-click `Start-XITConsole.cmd` again.
 
 Only the account in `OPS_ADMIN_UPN` can sign in, and MFA and Conditional Access apply as normal.
 
-**Optional Intune/Entra actions** (sync, reboot, wipe, revoke sessions, block sign-in; all approval-gated except sync): add the delegated permissions `DeviceManagementManagedDevices.PrivilegedOperations.All`, `User.RevokeSessions.All` and `User.EnableDisableAccount.All`, grant consent, set `OPS_GRAPH_WRITE=1` in `.env`, and click **Re-consent** on the Microsoft connector card.
+**Optional Intune/Entra actions** (sync, reboot, wipe, revoke sessions, block sign-in; all approval-gated except sync): set `OPS_GRAPH_WRITE=1` in `.env` and re-run the script from 2A (it adds `DeviceManagementManagedDevices.PrivilegedOperations.All`, `User.RevokeSessions.All`, `User.EnableDisableAccount.All` and consents). Manually: add those three in step 4, consent again in step 5. Then click **Re-consent** on the Microsoft connector card.
+
+### Manual install without the launcher
+From the `ops-console` folder: `npm install`, `copy .env.example .env`, generate a vault key with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and paste it as `OPS_VAULT_KEY=`, then do 2A or 2B.
 
 ## 3. Start it
 

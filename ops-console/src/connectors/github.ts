@@ -6,7 +6,7 @@ async function call<T = any>(path: string): Promise<T> {
   const t = vault.get("github.token", "github");
   if (!t) throw new Error("GitHub not connected: set github.token");
   registerSecretForRedaction(t);
-  const r = await fetch(`https://api.github.com${path}`, { headers: { authorization: `Bearer ${t}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "cloudburn-ops-console" } });
+  const r = await fetch(`https://api.github.com${path}`, { headers: { authorization: `Bearer ${t}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "xit-console-app" } });
   if (!r.ok) throw new Error(`GitHub ${path} -> ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.json() as Promise<T>;
 }

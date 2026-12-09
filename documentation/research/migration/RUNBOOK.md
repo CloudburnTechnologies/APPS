@@ -9,7 +9,7 @@ Items marked **VERIFY** had conflicting or secondary sources; confirm them on le
 - **There's no supported in-place switch** from AD-joined or hybrid-joined to Entra-joined. Microsoft's guidance is **reset/reimage + Windows Autopilot**, rolled out user by user, with AD left in place during coexistence. Third-party tools that claim in-place profile conversion exist; they are vendor claims, not a Microsoft-supported path.
 - **Identity stays synced during the project.** Entra Connect Sync (or Cloud Sync) keeps users/passwords consistent while devices move in waves.
 
-## Phase 0: Discovery (automated through the Ops Console)
+## Phase 0: Discovery (automated through XIT Console App)
 | Step | How | Output |
 |---|---|---|
 | 0.1 Device readiness | Utilities › *Entra/Intune readiness* (`entra-readiness` script via NinjaOne) on every Windows device | join state, TPM 2.0 / Secure Boot, OS build, MDM state, mapped drives, printers, GPO count |
@@ -42,7 +42,7 @@ Items marked **VERIFY** had conflicting or secondary sources; confirm them on le
 - Line-of-business apps that need AD: keep reachable via cloud Kerberos trust + VPN/ZTNA, or schedule replacement.
 
 ## Phase 4: Device waves
-Per device (**user_impact gate**: the Ops Console asks for approval for each wave):
+Per device (**user_impact gate**: XIT Console App asks for approval for each wave):
 1. Pre-flight (read-only): readiness script, OneDrive KFM synced, BitLocker key escrowed, Ninja ticket opened with the user's slot.
 2. Backup check (OneDrive "up to date"; any local-only data copied).
 3. **Reset** (Intune "Wipe" or Autopilot Reset for already-enrolled; reimage for AD-only) → **destructive gate**: needs approval.
@@ -57,7 +57,7 @@ Wave plan: IT/pilot (2–5) → early adopters (10%) → departments. **Rollback
 3. Decide on identity end-state: keep sync (most SMBs with a remaining server) or move users to cloud-only. **VERIFY** current Microsoft guidance on converting synced objects' source of authority before doing this.
 4. Demote DCs only when the dependency register is empty; archive a system-state backup.
 
-## Ops Console automation coverage
+## XIT Console App automation coverage
 | Step | Console capability |
 |---|---|
 | Readiness inventory | `entra-readiness` library script (read-only, runs unattended) |

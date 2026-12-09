@@ -1,6 +1,6 @@
 # Hosting decision: local first, then Cloudflare Tunnel, Azure later
 
-**Decision:** run the Ops Console **locally** on one always-on Windows machine (or a small VM) at CloudBurn until it's proven. That's what you suggested, and it's also the lowest-risk option.
+**Decision:** run XIT Console App **locally** on one always-on Windows machine (or a small VM) until it's proven. That's what you suggested, and it's also the lowest-risk option.
 
 ## Why not Cloudflare Workers (free) for the app itself
 | Workers Free limit | Our need | Result |

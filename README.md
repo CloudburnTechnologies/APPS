@@ -1,6 +1,6 @@
-# CloudBurn APPS
+# APPS
 
-## Ops Console (`ops-console/`)
+## XIT Console App (`ops-console/`)
 A local web app where a Claude agent runs MSP operations through **NinjaOne**, **ScreenConnect** and **Microsoft 365 / Intune**. You get approval gates, a `.txt` log for every task, PDF reports on demand, and internal notes on NinjaOne tickets.
 
 - **Dashboard:** a 16:9 connection globe (98% transparent glass shell, Claude at the core, one logo node per service, accounts orbiting their service, activity pulses, 14-day replay), plus Utilities, Tasks & approvals, Connectors, Credentials, Reports, Documentation and Script library tabs.

@@ -27,7 +27,7 @@ const cachePlugin: ICachePlugin = {
 
 let pca: PublicClientApplication | undefined;
 function app() {
-  if (!config.entra.clientId || !config.entra.tenantId) throw new Error("ENTRA_CLIENT_ID / ENTRA_TENANT_ID not set (.env)");
+  if (!config.entra.clientId || !config.entra.tenantId) throw new Error("Microsoft sign-in not set up: run Start-XITConsole.cmd or Register-XITConsoleApp.ps1");
   pca ??= new PublicClientApplication({
     auth: { clientId: config.entra.clientId, authority: `https://login.microsoftonline.com/${config.entra.tenantId}` },
     cache: { cachePlugin },
