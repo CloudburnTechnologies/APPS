@@ -2,7 +2,17 @@
 
 Time: about 20–30 minutes. Run on the always-on Windows machine that will host the console.
 
-## 1. Install and start (one double-click)
+## 1. Install and start
+
+**Easiest (one line, no ZIP):** install Node.js 22 LTS first, then open the Start menu, type `PowerShell`, press Enter, paste this line and press Enter:
+
+```bash
+irm https://raw.githubusercontent.com/CloudburnTechnologies/APPS/claude/quirky-gauss-omksw2/install.ps1 | iex
+```
+
+It downloads the latest version to `%USERPROFILE%\XIT`, puts an **XIT Console App** shortcut on your desktop and starts the app. Run the same line again any time to update (your settings are kept). After that, just use the desktop shortcut.
+
+**Or with the ZIP:**
 1. Install **Node.js 22 LTS** from https://nodejs.org/en/download (Windows Installer `.msi`, accept the defaults). Then **sign out of Windows and back in**, so the launcher can find it.
 2. Download the code: https://github.com/CloudburnTechnologies/APPS/archive/refs/heads/claude/quirky-gauss-omksw2.zip
 3. **Right-click the zip › Extract All › Extract.** (Double-clicking inside the zip without extracting does not work.)
