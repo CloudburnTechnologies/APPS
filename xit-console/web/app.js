@@ -16,6 +16,13 @@ const toast = (msg, bad = false) => {
 };
 window.addEventListener("unhandledrejection", (e) => { if (e.reason?.message !== "signed out") toast(e.reason?.message ?? String(e.reason), true); });
 
+const LABELS = {
+  "ninjaone.clientId": "Client ID", "ninjaone.clientSecret": "Client Secret", "ninjaone.baseUrl": "Region URL (default https://app.ninjarmm.com)",
+  "screenconnect.baseUrl": "ScreenConnect web address, e.g. https://xit.screenconnect.com",
+  "screenconnect.extensionUrl": "RESTful API Manager extension URL", "screenconnect.secret": "RESTful API Manager secret",
+};
+const isSecret = (n) => /secret|token|key|password/i.test(n);
+
 // ---------- auth ----------
 function showSignin(hint = "") { $("#signin").hidden = false; $("#app").hidden = true; $("#signinHint").textContent = hint; }
 const me = await fetch("/auth/me").then(r => r.json());
@@ -177,21 +184,45 @@ async function start(me) {
 
 
   // ---------- connectors ----------
+  // Each card takes its own values inline (no trip to the Credentials tab). Values go
+  // straight into the encrypted vault and are never shown again, only "saved".
   function renderConnectors(services) {
-    $("#connectors").innerHTML = services.map(s => `
-      <div class="conn">
+    $("#connectors").innerHTML = services.map(s => {
+      const req = s.fields.filter(f => f.required), opt = s.fields.filter(f => !f.required);
+      const field = (f) => `<label class="cfield"><span>${esc(LABELS[f.name] ?? f.name)}${f.required ? "" : " <i>(optional)</i>"}${f.set ? ` <b class="ok">✓ saved</b>` : ""}</span>
+        <input name="${esc(f.name)}" type="${isSecret(f.name) ? "password" : "text"}" autocomplete="off" placeholder="${f.set ? "saved: type to replace" : ""}"></label>`;
+      return `<div class="conn">
         <header><div class="logo" style="background:${esc(s.color)}">${logos[s.id] ? `<img alt="" src="${esc(logos[s.id])}">` : esc(s.mark)}</div>
           <div><b>${esc(s.name)}</b><div class="muted">${esc(s.category)}</div></div></header>
         <div><span class="pill ${s.health === "connected" ? "done" : s.health === "error" ? "failed" : "pending"}">${esc(s.health.replace("_", " "))}</span>
+          ${s.mode ? `<span class="muted"> · ${esc(s.mode)}</span>` : ""}
+          ${s.id === "ninjaone" && s.configured ? `<span class="muted"> · ${s.signedIn ? "signed in" : "app credentials"}</span>` : ""}
           ${s.accounts.length ? `<span class="muted"> · ${s.accounts.length} account(s)</span>` : ""}</div>
-        ${s.secrets.length ? `<div class="muted">Needs: ${s.secrets.map(n => `<code>${esc(n)}</code>`).join(" ")}</div>` : ""}
+        ${s.lastTest?.error ? `<div class="err">${esc(s.lastTest.error)}</div>` : ""}
+        ${s.hint ? `<div class="muted">${esc(s.hint)}</div>` : ""}
+        ${s.redirectUri ? `<div class="muted">Redirect URI: <code>${esc(s.redirectUri)}</code> <button type="button" data-copy="${esc(s.redirectUri)}">Copy</button></div>` : ""}
+        ${s.fields.length ? `<form class="cform" data-cform="${esc(s.id)}">${req.map(field).join("")}
+          ${opt.length ? `<details ${opt.some(f => f.set) ? "open" : ""}><summary class="muted">Optional</summary>${opt.map(field).join("")}</details>` : ""}
+          <button>Save</button></form>` : ""}
         <div class="row"><button data-ctest="${esc(s.id)}">Test</button>
-          ${s.secrets.length ? `<button data-cadd="${esc(s.secrets[0])}">Add credentials</button>` : ""}
+          ${s.signIn ? `<a class="btn primary" href="${esc(s.signIn)}">Sign in with ${esc(s.name)}</a>` : ""}
+          ${s.consoleUrl ? `<a class="btn" target="_blank" rel="noopener" href="${esc(s.consoleUrl)}">Open ${esc(s.name)}</a>` : ""}
           ${s.id === "microsoft" ? `<a class="btn" href="/auth/login">Re-consent</a>` : ""}</div>
-      </div>`).join("");
-    document.querySelectorAll("[data-ctest]").forEach(b => b.onclick = async () => { b.textContent = "…"; const r = await api(`/services/${b.dataset.ctest}/test`, { method: "POST" }); b.textContent = r.ok ? "OK" : "Failed"; b.title = r.error ?? ""; refreshGlobe(); });
-    document.querySelectorAll("[data-cadd]").forEach(b => b.onclick = () => { openTab("credentials"); $("#credForm [name=name]").value = b.dataset.cadd; $("#credForm [name=value]").focus(); });
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-ctest]").forEach(b => b.onclick = async () => { b.textContent = "…"; const r = await api(`/services/${b.dataset.ctest}/test`, { method: "POST" }); b.textContent = r.ok ? "OK" : "Failed"; b.title = r.error ?? ""; if (!r.ok) toast(r.error, true); refreshGlobe(); });
+    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; });
+    document.querySelectorAll("[data-cform]").forEach(f => f.onsubmit = async (e) => {
+      e.preventDefault();
+      const vals = [...f.querySelectorAll("input")].filter(i => i.value.trim());
+      if (!vals.length) { toast("Nothing to save: type a value first.", true); return; }
+      for (const i of vals) await api("/credentials", { method: "POST", body: { name: i.name, value: i.value.trim(), service: f.dataset.cform } });
+      toast(`${vals.length} value(s) saved.`); refreshGlobe(); if (typeof loadCreds === "function") loadCreds();
+    });
   }
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("connected")) { toast(`${qs.get("connected") === "ninjaone" ? "NinjaOne" : qs.get("connected")} connected.`); history.replaceState(null, "", "/"); openTab("connectors"); }
+  else if (location.hash === "#connectors") openTab("connectors");
 
   // ---------- credentials ----------
   async function loadCreds() {

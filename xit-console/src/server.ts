@@ -8,6 +8,7 @@ import { config, ROOT } from "./config.js";
 import { vault } from "./vault.js";
 import { microsoft } from "./connectors/graph.js";
 import { splashtop } from "./connectors/screenconnect.js";
+import { ninja } from "./connectors/ninjaone.js";
 import { snapshot, testService, SERVICES } from "./registry.js";
 import { tasks, bus } from "./tasks.js";
 import { runAgentTask, claudeAvailable } from "./agent.js";
@@ -49,6 +50,24 @@ app.get("/auth/callback", async (req, reply) => {
 });
 app.get("/auth/logout", async (req, reply) => { const u = req.cookies.ops_sid && req.unsignCookie(req.cookies.ops_sid); if (u && u.valid && u.value) sessions.delete(u.value); reply.clearCookie("ops_sid", { path: "/" }); return reply.redirect("/"); });
 app.get("/auth/me", async (req) => ({ user: currentUser(req) ?? null, msConfigured: microsoft.isConfigured(), dev: config.devNoAuth, claude: claudeAvailable() }));
+
+// ---------- connector sign-in in the browser (vendor's own login page; SSO/autofill work there) ----------
+const page = (title: string, msg: string) => `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf3;padding:40px"><h2>${title}</h2><p>${msg.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]!))}</p><p><a style="color:#7cc4ff" href="/#connectors">Back to Connectors</a></p>`;
+app.get("/connect/ninjaone", async (req, reply) => {
+  const user = currentUser(req);
+  if (!user) return reply.redirect("/");
+  try { return reply.redirect(ninja.authorizeUrl(user)); }
+  catch (e) { return reply.code(400).type("text/html").send(page("NinjaOne sign-in", (e as Error).message)); }
+});
+app.get("/connect/ninjaone/callback", async (req, reply) => {
+  const q = req.query as { code?: string; state?: string; error?: string; error_description?: string };
+  if (!q.code || !q.state) return reply.code(400).type("text/html").send(page("NinjaOne sign-in", q.error_description ?? q.error ?? "NinjaOne did not send a sign-in code."));
+  try { await ninja.finishSignIn(q.code, q.state); }
+  catch (e) { return reply.code(400).type("text/html").send(page("NinjaOne sign-in failed", (e as Error).message)); }
+  void testService("ninjaone");
+  // An HTML hop (not a 302) so the next load is same-site and the SameSite=Strict session cookie is sent.
+  return reply.type("text/html").send(`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/?connected=ninjaone#connectors"><title>NinjaOne connected</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf3;padding:40px">NinjaOne connected. <a style="color:#7cc4ff" href="/?connected=ninjaone#connectors">Continue</a>`);
+});
 
 app.addHook("preHandler", async (req, reply) => {
   if (!req.url.startsWith("/api/")) return;

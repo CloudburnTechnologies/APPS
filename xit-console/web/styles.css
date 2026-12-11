@@ -69,9 +69,15 @@ h2 { font-size: 15px; margin: 8px 0 10px; color: var(--muted); font-weight: 600;
 .approval { border-color: var(--warn); }
 .pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, Consolas, monospace; background: #050810; border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 60vh; overflow: auto; margin: 0; }
 
-.conn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.conn-grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .conn { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #0b1220; display: grid; gap: 8px; }
 .conn header { display: flex; gap: 10px; align-items: center; }
+.conn .err { color: var(--err); font-size: 13px; overflow-wrap: anywhere; }
+.conn code { overflow-wrap: anywhere; }
+.cform { display: grid; gap: 6px; }
+.cfield { display: grid; gap: 3px; font-size: 13px; }
+.cfield .ok { color: var(--ok, #3fb950); font-weight: 600; }
+.cform details { display: grid; gap: 6px; }
 .logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; color: #fff; overflow: hidden; flex: none; }
 .logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 

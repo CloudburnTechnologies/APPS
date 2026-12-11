@@ -6,6 +6,7 @@ import { ironscales } from "./connectors/ironscales.js";
 import { cloudflare } from "./connectors/cloudflare.js";
 import { github } from "./connectors/github.js";
 import { wordpress } from "./connectors/wordpress.js";
+import { NINJA_REDIRECT_URI } from "./connectors/ninjaone.js";
 
 /**
  * Every service the console knows about. Drives the connector buttons and the
@@ -17,14 +18,19 @@ export interface Service {
   id: string; name: string; mark: string; color: string; category: string;
   kind: "core" | "live" | "planned";
   secrets: string[]; // vault names this connector needs
+  optional?: string[]; // vault names it can also use
+  signIn?: string; // path that starts a browser sign-in (the vendor's own login page)
+  hint?: string; // one line shown on the card
   docs?: string;
 }
 
 export const SERVICES: Service[] = [
   { id: "claude", mark: "C", name: "Claude", color: "#d97757", category: "AI", kind: "core", secrets: ["anthropic.apiKey"] },
   { id: "microsoft", mark: "MS", name: "Microsoft 365 / Intune", color: "#0078d4", category: "Identity & endpoint", kind: "live", secrets: [] },
-  { id: "ninjaone", mark: "N1", name: "NinjaOne", color: "#1ba1e2", category: "RMM / ticketing", kind: "live", secrets: ["ninjaone.baseUrl", "ninjaone.clientId", "ninjaone.clientSecret"] },
-  { id: "screenconnect", mark: "SC", name: "ScreenConnect", color: "#e8562a", category: "Remote access", kind: "live", secrets: ["screenconnect.baseUrl", "screenconnect.extensionUrl", "screenconnect.secret"] },
+  { id: "ninjaone", mark: "N1", name: "NinjaOne", color: "#1ba1e2", category: "RMM / ticketing", kind: "live", secrets: ["ninjaone.clientId"], optional: ["ninjaone.clientSecret", "ninjaone.baseUrl"], signIn: "/connect/ninjaone",
+    hint: "One time: in NinjaOne, Administration > Apps > API > Client App IDs > Add (Web, Authorization Code + Refresh Token, Monitoring/Management/Control, redirect URI below). Paste the Client ID and Secret here, then Sign in with NinjaOne." },
+  { id: "screenconnect", mark: "SC", name: "ScreenConnect", color: "#e8562a", category: "Remote access", kind: "live", secrets: ["screenconnect.baseUrl"], optional: ["screenconnect.extensionUrl", "screenconnect.secret"],
+    hint: "Only your ScreenConnect web address is needed: Open uses your own browser sign-in. The two optional values (RESTful API Manager extension) are only for letting the agent run ScreenConnect commands; NinjaOne covers that otherwise." },
   { id: "splashtop", mark: "ST", name: "Splashtop", color: "#2a9d4b", category: "Remote access", kind: "live", secrets: [] },
   { id: "ironscales", mark: "IS", name: "IRONSCALES", color: "#5b2dd8", category: "Email security", kind: "live", secrets: ["ironscales.apiKey", "ironscales.companyId"] },
   { id: "appriver", mark: "AR", name: "AppRiver / Zix", color: "#00a3e0", category: "Email security", kind: "planned", secrets: [] },
@@ -71,7 +77,16 @@ export function snapshot() {
     const t = lastTest.get(s.id);
     const health: Health = s.kind === "planned" && !configured ? "planned" : !configured ? "not_configured" : t && !t.ok ? "error" : "connected";
     const accounts = [...new Set([...secrets.filter(x => x.service === s.id && x.account).map(x => x.account!), ...(s.id === "wordpress" && configured ? safe(() => wordpress.accounts()) : [])])];
-    return { ...s, configured, health, lastTest: t, accounts };
+    const set = new Set(secrets.map(x => x.name));
+    const consoleUrl =
+      s.id === "ninjaone" ? (vault.has("ninjaone.baseUrl") ? vault.get("ninjaone.baseUrl") : "https://app.ninjarmm.com") :
+      s.id === "screenconnect" ? screenconnect.consoleUrl() : undefined;
+    const fields = [...s.secrets.map(name => ({ name, required: true })), ...(s.optional ?? []).map(name => ({ name, required: false }))]
+      .map(f => ({ ...f, set: set.has(f.name) }));
+    const extra =
+      s.id === "ninjaone" ? { redirectUri: NINJA_REDIRECT_URI, signedIn: ninja.signedIn() } :
+      s.id === "screenconnect" ? { mode: screenconnect.apiReady() ? "automation" : configured ? "launch only" : undefined } : {};
+    return { ...s, configured, health, lastTest: t, accounts, fields, consoleUrl, ...extra };
   });
 }
 

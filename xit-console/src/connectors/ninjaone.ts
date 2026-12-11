@@ -1,45 +1,67 @@
 import { vault } from "../vault.js";
 import { registerSecretForRedaction } from "../tasklog.js";
 
+import crypto from "node:crypto";
+import { config } from "../config.js";
+
 /**
  * NinjaOne Public API v2.
- * Region base URLs: app.ninjarmm.com (US), us2.ninjarmm.com, eu.ninjarmm.com,
- * ca.ninjarmm.com, oc.ninjarmm.com. Set vault secret "ninjaone.baseUrl".
+ * Region base URLs: app.ninjarmm.com (US, default), us2.ninjarmm.com, eu.ninjarmm.com,
+ * ca.ninjarmm.com, oc.ninjarmm.com. Optional vault value "ninjaone.baseUrl".
  *
- * Auth: OAuth2 client credentials (API client app in Administration > Apps > API,
- * scopes monitoring + management + control). NOTE: some ticketing writes have been
- * reported to need the authorization-code grant; if adding an internal note returns
- * 401/403/405, create a second API client with authorization code + refresh token
- * and store "ninjaone.refreshToken" (handled below).
+ * Two ways to connect:
+ *  1. Browser sign-in (recommended): the Connectors card's "Sign in with NinjaOne" button
+ *     sends the browser to NinjaOne's own login page (Microsoft SSO and password autofill
+ *     work there), then NinjaOne returns here with a code. We keep only the refresh token.
+ *     Needs a one-time API client app in NinjaOne (Administration > Apps > API >
+ *     Client App IDs > Add): platform Web, grant types Authorization Code + Refresh Token,
+ *     scopes Monitoring + Management + Control, redirect URI = NINJA_REDIRECT_URI below.
+ *     Store its Client ID (and Client Secret) once.
+ *  2. Client credentials (API Services platform): ninjaone.clientId + ninjaone.clientSecret, no sign-in.
  *
  * Endpoints marked VERIFY were taken from community module source, not the
  * official reference; confirm against your instance's /apidocs-beta before go-live.
  */
 
 let cached: { token: string; exp: number } | undefined;
+const SCOPES = "monitoring management control offline_access";
 
 function base() {
   const b = vault.get("ninjaone.baseUrl") ?? "https://app.ninjarmm.com";
   return b.replace(/\/$/, "");
 }
 
+/** Must match the redirect URI registered on the NinjaOne client app exactly. */
+export const NINJA_REDIRECT_URI = process.env.NINJA_REDIRECT_URI || `${new URL(config.entra.redirectUri).origin}/connect/ninjaone/callback`;
+
+// PKCE + state for sign-ins in flight (10 minutes).
+const pending = new Map<string, { verifier: string; exp: number; by: string }>();
+
+async function tokenRequest(params: Record<string, string>) {
+  const r = await fetch(`${base()}/ws/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
+  if (!r.ok) throw new Error(`NinjaOne sign-in failed: ${r.status} ${(await r.text()).slice(0, 300)}`);
+  const j = await r.json() as { access_token: string; expires_in: number; refresh_token?: string };
+  registerSecretForRedaction(j.access_token);
+  cached = { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  return j;
+}
+
 async function token(): Promise<string> {
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
   const id = vault.get("ninjaone.clientId", "ninjaone");
   const secret = vault.get("ninjaone.clientSecret", "ninjaone");
-  if (!id || !secret) throw new Error("NinjaOne not connected: set ninjaone.clientId / ninjaone.clientSecret in the credential manager");
-  registerSecretForRedaction(secret);
   const refresh = vault.get("ninjaone.refreshToken", "ninjaone");
-  const body = new URLSearchParams(refresh
-    ? { grant_type: "refresh_token", refresh_token: refresh, client_id: id, client_secret: secret }
-    : { grant_type: "client_credentials", client_id: id, client_secret: secret, scope: "monitoring management control" });
-  const r = await fetch(`${base()}/ws/oauth/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
-  if (!r.ok) throw new Error(`NinjaOne auth failed: ${r.status} ${await r.text()}`);
-  const j = await r.json() as { access_token: string; expires_in: number; refresh_token?: string };
-  if (j.refresh_token && refresh) vault.set("ninjaone.refreshToken", j.refresh_token, "ninjaone", undefined, "system");
-  registerSecretForRedaction(j.access_token);
-  cached = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 };
-  return cached.token;
+  if (!id) throw new Error("NinjaOne not connected: enter the Client ID on the NinjaOne card, then click Sign in with NinjaOne");
+  if (secret) registerSecretForRedaction(secret);
+  if (refresh) {
+    registerSecretForRedaction(refresh);
+    const j = await tokenRequest({ grant_type: "refresh_token", refresh_token: refresh, client_id: id, ...(secret ? { client_secret: secret } : {}) })
+      .catch((e: Error) => { throw new Error(`${e.message}. Click Sign in with NinjaOne on the Connectors tab to sign in again.`); });
+    if (j.refresh_token && j.refresh_token !== refresh) vault.set("ninjaone.refreshToken", j.refresh_token, "ninjaone", undefined, "system");
+    return j.access_token;
+  }
+  if (!secret) throw new Error("NinjaOne not signed in: click Sign in with NinjaOne on the Connectors tab");
+  return (await tokenRequest({ grant_type: "client_credentials", client_id: id, client_secret: secret, scope: "monitoring management control" })).access_token;
 }
 
 async function call<T = unknown>(method: string, path: string, body?: unknown, form?: FormData): Promise<T> {
@@ -55,7 +77,40 @@ async function call<T = unknown>(method: string, path: string, body?: unknown, f
 export interface NinjaDevice { id: number; systemName: string; nodeClass: string; organizationId: number; offline?: boolean; lastContact?: number }
 
 export const ninja = {
-  isConfigured: () => vault.has("ninjaone.clientId") && vault.has("ninjaone.clientSecret"),
+  isConfigured: () => vault.has("ninjaone.clientId") && (vault.has("ninjaone.refreshToken") || vault.has("ninjaone.clientSecret")),
+  signedIn: () => vault.has("ninjaone.refreshToken"),
+
+  /** Step 1 of browser sign-in: the NinjaOne login page URL (authorization code + PKCE). */
+  authorizeUrl(by: string): string {
+    const id = vault.get("ninjaone.clientId", "ninjaone");
+    if (!id) throw new Error("Enter the NinjaOne Client ID on the NinjaOne card first.");
+    const now = Date.now();
+    for (const [k, v] of pending) if (v.exp < now) pending.delete(k);
+    const state = crypto.randomBytes(16).toString("hex");
+    const verifier = crypto.randomBytes(32).toString("base64url");
+    pending.set(state, { verifier, exp: now + 10 * 60_000, by });
+    const q = new URLSearchParams({
+      response_type: "code", client_id: id, redirect_uri: NINJA_REDIRECT_URI, scope: SCOPES, state,
+      code_challenge: crypto.createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
+    });
+    return `${base()}/ws/oauth/authorize?${q}`;
+  },
+
+  /**
+   * Step 2: NinjaOne redirected back with a code; exchange it and keep the refresh token.
+   * The single-use state (made for a signed-in admin) is what authorizes this; the session
+   * cookie is SameSite=Strict, so it is not sent on the redirect back from ninjarmm.com.
+   */
+  async finishSignIn(code: string, state: string) {
+    const p = pending.get(state); pending.delete(state);
+    if (!p || p.exp < Date.now()) throw new Error("This sign-in link expired or was already used. Click Sign in with NinjaOne again.");
+    const id = vault.get("ninjaone.clientId", "ninjaone")!;
+    const secret = vault.get("ninjaone.clientSecret", "ninjaone");
+    const j = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: NINJA_REDIRECT_URI, client_id: id, code_verifier: p.verifier, ...(secret ? { client_secret: secret } : {}) });
+    if (!j.refresh_token) throw new Error("NinjaOne did not return a refresh token. On the NinjaOne client app, tick the Refresh Token grant type, save, and sign in again.");
+    vault.set("ninjaone.refreshToken", j.refresh_token, "ninjaone", undefined, p.by);
+  },
+
   async test() { await call("GET", "/v2/organizations?pageSize=1"); return true; },
 
   listOrganizations: () => call<{ id: number; name: string }[]>("GET", "/v2/organizations"),
