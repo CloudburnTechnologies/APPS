@@ -13,7 +13,7 @@ Status key: ✅ done · 🟡 built, waiting on credentials or live check · ⬜ 
 | 1 | Repo, CI, lint, test | `npm run check` (typecheck + eslint + node tests) passes in CI on every push touching `truckbroker/` | gate only | ✅ |
 | 2 | Cloud hosting + live preview | Cloudflare Pages project `truckbroker`; every branch gets a preview URL; secrets only in Pages/GitHub settings | gate only | 🟡 needs Cloudflare API token (see HOSTING below) |
 | 3 | Supabase schema + RLS | `profiles`, `user_platforms` with RLS; user A cannot read/write user B's rows (tested with two real sessions) | gate only | 🟡 migration written, needs a Supabase project |
-| 4 | GHL sync service + retries | `/api/ghl-contact` verifies the Supabase token, upserts, tags `app-user`, links id; 5xx/429/network → retry with backoff | gate only | 🟡 unit-tested, needs GHL token + location id |
+| 4 | GHL sync service + retries | GHL Marketplace app OAuth: `/api/ghl/install` → `/api/ghl/callback` stores encrypted per-location tokens, refresh rotates the single-use refresh token; `/api/ghl-contact` upserts + tags `app-user`; 5xx/429/network → retry with backoff | gate only | 🟡 unit-tested (21 tests), needs the App Builder client id/secret |
 
 ## Accounts
 | # | Phase | Acceptance criteria | Loop | Status |
@@ -55,4 +55,13 @@ Status key: ✅ done · 🟡 built, waiting on credentials or live check · ⬜ 
 1. Cloudflare dashboard → My Profile → API Tokens → create a token with **Account › Cloudflare Pages › Edit**.
 2. GitHub repo → Settings → Secrets and variables → Actions: add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and (when phase 3 starts) `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
 3. Push to any branch touching `truckbroker/` → `.github/workflows/truckbroker.yml` checks, builds and deploys. The job summary shows the preview URL.
-4. Server secrets for `/api/ghl-contact` go in Cloudflare → Pages → truckbroker → Settings → Variables (encrypted): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GHL_TOKEN`, `GHL_LOCATION_ID`. Never in the repo (it is public).
+4. Server secrets go in Cloudflare → Pages → truckbroker → Settings → Variables (encrypted). Never in the repo (it is public):
+   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GHL_CLIENT_ID`, `GHL_CLIENT_SECRET`, `GHL_REDIRECT_URI`, `GHL_SCOPES` (optional), `TOKEN_ENC_KEY` (`openssl rand -base64 32`), `GHL_LOCATION_ID` (the TruckBroker.io sub-account). `GHL_TOKEN` is an optional Private Integration fallback.
+
+## GHL Marketplace app (App Builder) settings
+- **Redirect URL:** `https://<your-domain>/api/ghl/callback` (exactly the value of `GHL_REDIRECT_URI`).
+- **Distribution:** sub-account (Location) installs. Agency-level bulk installs are not handled yet; the callback asks to install on a sub-account.
+- **Scopes (default `GHL_SCOPES`):** `contacts.readonly contacts.write locations/tags.readonly locations/tags.write opportunities.readonly opportunities.write`. Pick the same ones in App Builder.
+- **Install:** open `https://<your-domain>/api/ghl/install`, choose the TruckBroker.io sub-account, approve. You land back on the app with `?ghl=connected`.
+- **Tokens:** encrypted (AES-256-GCM) before storage in `ghl_installations`; that table has RLS on and no policies, so only the server can read it.
+- **Not built yet:** the app's INSTALL/UNINSTALL webhook (needs GHL's signature public key) and a custom menu link to the app (phase 6/7 with the SaaS build).
