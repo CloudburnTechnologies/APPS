@@ -1,0 +1,46 @@
+name: TruckBroker.io
+
+on:
+  push:
+    paths: ['truckbroker/**', '.github/workflows/truckbroker.yml']
+  pull_request:
+    paths: ['truckbroker/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: truckbroker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: truckbroker/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - name: Build (public config only; anon key is safe to ship)
+        run: npm run build
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN not set; skipping deploy. See truckbroker/docs/WORKFLOW.md > Hosting."
+            exit 0
+          fi
+          npx --yes wrangler@4 pages project create truckbroker --production-branch main 2>/dev/null || true
+          npx --yes wrangler@4 pages deploy dist --project-name truckbroker --branch "${GITHUB_REF_NAME}" | tee deploy.log
+          URL=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' deploy.log | tail -1)
+          echo "### Preview: $URL" >> "$GITHUB_STEP_SUMMARY"
