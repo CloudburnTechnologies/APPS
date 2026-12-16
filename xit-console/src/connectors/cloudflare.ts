@@ -11,7 +11,7 @@ import { registerSecretForRedaction } from "../tasklog.js";
 const API = "https://api.cloudflare.com/client/v4";
 async function call<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   const t = vault.get("cloudflare.apiToken", "cloudflare");
-  if (!t) throw new Error("Cloudflare not connected: set cloudflare.apiToken");
+  if (!t) throw new Error("Cloudflare not connected: add the API token on the Cloudflare card (Connectors tab)");
   registerSecretForRedaction(t);
   const r = await fetch(`${API}${path}`, { method, headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json() as { success: boolean; errors: { message: string }[]; result: T };

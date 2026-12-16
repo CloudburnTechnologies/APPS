@@ -12,7 +12,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
  *    slow autonomous tumble when idle
  */
 
-const HEALTH = { connected: 0x2ecc71, not_configured: 0xf1c40f, error: 0xe74c3c, planned: 0x6c7a91 };
+// Same status colors as styles.css (jade / amber / rose / plum-grey).
+const HEALTH = { connected: 0x7ed3a8, not_configured: 0xe8bc6a, error: 0xf08a93, planned: 0x7c7388 };
+const CHAMPAGNE = 0xd9c29a, IRIS = 0xa99bff;
 const R = 5;
 
 export function createGlobe(canvas, { onSelect } = {}) {
@@ -28,20 +30,20 @@ export function createGlobe(canvas, { onSelect } = {}) {
   controls.addEventListener("end", () => { idleTimer = setTimeout(() => (controls.autoRotate = true), 6000); });
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-  const key = new THREE.PointLight(0xffd2b8, 40, 60); key.position.set(8, 10, 12); scene.add(key);
+  const key = new THREE.PointLight(0xffe6c0, 40, 60); key.position.set(8, 10, 12); scene.add(key);
 
   const world = new THREE.Group(); scene.add(world);
 
   // --- glass shell: 98% transparent ---
   const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshPhysicalMaterial({
-    color: 0x9fc4ff, transparent: true, opacity: 0.02, roughness: 0.1, transmission: 0.9, thickness: 0.4, depthWrite: false, side: THREE.DoubleSide,
+    color: 0xe8dcc8, transparent: true, opacity: 0.02, roughness: 0.1, transmission: 0.9, thickness: 0.4, depthWrite: false, side: THREE.DoubleSide,
   }));
   world.add(shell);
 
   // rim glow (fresnel)
   const rim = new THREE.Mesh(new THREE.SphereGeometry(R * 1.015, 64, 48), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
-    uniforms: { c: { value: new THREE.Color(0x4f8cff) } },
+    uniforms: { c: { value: new THREE.Color(IRIS) } },
     vertexShader: "varying vec3 n; varying vec3 v; void main(){ n=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); v=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }",
     fragmentShader: "uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f=pow(1.-abs(dot(n,v)),3.); gl_FragColor=vec4(c,f*0.35); }",
   }));
@@ -51,12 +53,12 @@ export function createGlobe(canvas, { onSelect } = {}) {
   const g = [];
   for (let lat = -75; lat <= 75; lat += 15) for (let lon = 0; lon < 360; lon += 3) g.push(sph(lat, lon), sph(lat, lon + 3));
   for (let lon = 0; lon < 360; lon += 20) for (let lat = -90; lat < 90; lat += 3) g.push(sph(lat, lon), sph(lat + 3, lon));
-  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g), new THREE.LineBasicMaterial({ color: 0x6fa0ff, transparent: true, opacity: 0.08 })));
+  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g), new THREE.LineBasicMaterial({ color: CHAMPAGNE, transparent: true, opacity: 0.09 })));
 
   // starfield
   const stars = new THREE.BufferGeometry();
   stars.setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: 1500 }, () => (Math.random() - 0.5) * 160), 3));
-  scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ size: 0.06, color: 0x8aa4d6, transparent: true, opacity: 0.6 })));
+  scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ size: 0.05, color: 0xd8cbe0, transparent: true, opacity: 0.5 })));
 
   const nodes = new Map(); // id -> { group, sprite, arc, pulses, ring, data, sats }
   const pickables = [];
@@ -76,8 +78,8 @@ export function createGlobe(canvas, { onSelect } = {}) {
       x.beginPath(); x.arc(128, 110, 84, 0, Math.PI * 2); x.fillStyle = img ? "#ffffff" : svc.color; x.fill();
       x.lineWidth = 8; x.strokeStyle = "#" + (HEALTH[svc.health] ?? 0x888888).toString(16).padStart(6, "0"); x.stroke();
       if (img) { x.save(); x.beginPath(); x.arc(128, 110, 70, 0, Math.PI * 2); x.clip(); x.drawImage(img, 58, 40, 140, 140); x.restore(); }
-      else { x.fillStyle = "#fff"; x.font = "bold 72px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(svc.mark ?? svc.name.slice(0, 2), 128, 112); }
-      x.fillStyle = "#e6ecf5"; x.font = "600 30px system-ui"; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillText(svc.name.split(" /")[0], 128, 236);
+      else { x.fillStyle = "#fff"; x.font = "600 64px \"Geist Mono Variable\", ui-monospace, monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(svc.mark ?? svc.name.slice(0, 2), 128, 112); }
+      x.fillStyle = "#efe9e4"; x.font = "500 28px \"Geist Variable\", system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillText(svc.name.split(" /")[0], 128, 236);
       tex.needsUpdate = true;
     };
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
@@ -99,7 +101,7 @@ export function createGlobe(canvas, { onSelect } = {}) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTexture(core), depthWrite: false }));
       sp.scale.set(2.2, 2.2, 1); sp.userData.id = "claude";
       const group = new THREE.Group(); group.add(sp);
-      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 32), new THREE.MeshBasicMaterial({ color: 0xd97757, transparent: true, opacity: 0.25 }));
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 32), new THREE.MeshBasicMaterial({ color: CHAMPAGNE, transparent: true, opacity: 0.22 }));
       group.add(glow); world.add(group); pickables.push(sp);
       nodes.set("claude", { group, sprite: sp, arc: new THREE.Object3D(), pulses: [], data: core, sats: [] });
     }
@@ -132,7 +134,7 @@ export function createGlobe(canvas, { onSelect } = {}) {
       world.add(arc);
 
       const pulses = s.health === "planned" ? [] : Array.from({ length: 3 }, (_, k) => {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff3dc, transparent: true }));
         p.userData = { t: k / 3, curve }; world.add(p); return p;
       });
       nodes.set(s.id, { group, sprite: sp, arc, pulses, data: s, sats });

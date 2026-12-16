@@ -26,6 +26,8 @@ if (config.devNoAuth && !loopback) throw new Error("OPS_DEV_NO_AUTH=1 is only al
 await app.register(fastifyCookie, { secret: crypto.createHash("sha256").update(`cookie:${config.vaultKey}`).digest("hex") });
 await app.register(fastifyStatic, { root: path.join(ROOT, "web"), prefix: "/" });
 await app.register(fastifyStatic, { root: path.join(ROOT, "node_modules", "three"), prefix: "/vendor/three/", decorateReply: false });
+// Self-hosted typefaces (OFL): Bodoni Moda, Geist, Geist Mono. No font CDN, works offline.
+await app.register(fastifyStatic, { root: path.join(ROOT, "node_modules", "@fontsource-variable"), prefix: "/vendor/fonts/", decorateReply: false, maxAge: "30d" });
 
 // ---------- auth: Microsoft sign-in, single admin account ----------
 const sessions = new Map<string, { upn: string; exp: number }>();

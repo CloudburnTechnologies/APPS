@@ -16,12 +16,12 @@ import { registerSecretForRedaction } from "../tasklog.js";
 
 let cached: { token: string; exp: number } | undefined;
 const base = () => (vault.get("ironscales.baseUrl") ?? "https://appapi.ironscales.com").replace(/\/$/, "");
-const company = () => { const c = vault.get("ironscales.companyId", "ironscales"); if (!c) throw new Error("IRONSCALES not connected: set ironscales.companyId"); return c; };
+const company = () => { const c = vault.get("ironscales.companyId", "ironscales"); if (!c) throw new Error("IRONSCALES not connected: add the Company ID on the IRONSCALES card (Connectors tab)"); return c; };
 
 async function token() {
   if (cached && cached.exp > Date.now()) return cached.token;
   const key = vault.get("ironscales.apiKey", "ironscales");
-  if (!key) throw new Error("IRONSCALES not connected: set ironscales.apiKey");
+  if (!key) throw new Error("IRONSCALES not connected: add the API key on the IRONSCALES card (Connectors tab)");
   registerSecretForRedaction(key);
   const r = await fetch(`${base()}/appapi/get-token/`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, scopes: [vault.get("ironscales.scope") ?? "company.all"] }) });
   if (!r.ok) throw new Error(`IRONSCALES auth failed: ${r.status} ${(await r.text()).slice(0, 200)}`);

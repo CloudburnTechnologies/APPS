@@ -4,7 +4,7 @@ import { registerSecretForRedaction } from "../tasklog.js";
 /** GitHub REST with a fine-grained PAT (read: metadata, actions, security events). Vault: github.token, github.org */
 async function call<T = any>(path: string): Promise<T> {
   const t = vault.get("github.token", "github");
-  if (!t) throw new Error("GitHub not connected: set github.token");
+  if (!t) throw new Error("GitHub not connected: add a personal access token on the GitHub card (Connectors tab)");
   registerSecretForRedaction(t);
   const r = await fetch(`https://api.github.com${path}`, { headers: { authorization: `Bearer ${t}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "xit-console-app" } });
   if (!r.ok) throw new Error(`GitHub ${path} -> ${r.status}: ${(await r.text()).slice(0, 200)}`);

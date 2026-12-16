@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>XIT Console App</title>
+  <meta name="theme-color" content="#0d0b10">
+  <link rel="stylesheet" href="/vendor/fonts/bodoni-moda/wght-italic.css">
+  <link rel="stylesheet" href="/vendor/fonts/geist/index.css">
+  <link rel="stylesheet" href="/vendor/fonts/geist-mono/index.css">
   <link rel="stylesheet" href="/styles.css">
   <script type="importmap">
     { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
@@ -11,19 +15,22 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="flame"></span>XIT <b>Console App</b></div>
-    <form id="ask" class="ask">
-      <input id="askPrompt" placeholder="Ask the agent… e.g. “Clean up FRONTDESK-01 and check updates”" autocomplete="off">
+    <h1 class="brand"><span class="mark">XIT</span><span class="word">Console</span></h1>
+    <form id="ask" class="ask" role="search">
+      <label class="sr-only" for="askPrompt">Ask the agent</label>
+      <input id="askPrompt" placeholder="Ask the agent: “Clean up FRONTDESK-01 and check updates”" autocomplete="off">
+      <label class="sr-only" for="askTicket">Ticket number</label>
       <input id="askTicket" placeholder="Ticket #" inputmode="numeric" class="ticket">
       <button>Run</button>
     </form>
-    <button id="spendChip" class="spend" title="Claude API spend this month">$0.00</button>
+    <button id="spendChip" class="spend" title="Claude API spend this month. Opens Automation &amp; cost.">$0.00</button>
     <div class="who"><span id="pendingBadge" class="badge" hidden>0</span><span id="user"></span></div>
   </header>
 
   <section id="signin" class="signin" hidden>
-    <h1>Sign in</h1>
-    <p>This console is restricted to the admin Microsoft account.</p>
+    <div class="brand"><span class="mark">XIT</span><span class="word">Console</span></div>
+    <h2>Sign in to continue</h2>
+    <p class="muted">Only the admin Microsoft account can open this console.</p>
     <a class="btn primary" href="/auth/login">Sign in with Microsoft</a>
     <p id="signinHint" class="muted"></p>
   </section>
@@ -31,96 +38,103 @@
   <main id="app" hidden>
     <!-- 16:9 connection globe -->
     <section class="globe-wrap" aria-label="Connection globe">
-      <canvas id="globe"></canvas>
+      <div class="bezel" aria-hidden="true"></div>
+      <canvas id="globe" aria-label="3D globe of connected services. Select a service to see its status."></canvas>
       <div class="globe-hud">
         <div class="legend">
           <span><i class="dot ok"></i>connected</span><span><i class="dot warn"></i>not configured</span>
           <span><i class="dot err"></i>error</span><span><i class="dot planned"></i>planned</span>
         </div>
         <div class="timeline">
-          <button id="tlPlay" title="Replay activity">▶</button>
-          <input id="tlSlider" type="range" min="0" max="14" value="14">
+          <button id="tlPlay" title="Replay the last 14 days" aria-label="Replay the last 14 days">▶</button>
+          <input id="tlSlider" type="range" min="0" max="14" value="14" aria-label="Activity day">
           <span id="tlLabel">live</span>
         </div>
       </div>
       <div id="nodeCard" class="node-card" hidden></div>
     </section>
 
-    <nav class="tabs" role="tablist">
-      <button data-tab="utilities" class="active">Utilities</button>
-      <button data-tab="tasks">Tasks &amp; approvals <span id="tabBadge" class="badge" hidden></span></button>
-      <button data-tab="connectors">Connectors</button>
-      <button data-tab="credentials">Credentials</button>
-      <button data-tab="reports">Reports</button>
-      <button data-tab="docs">Documentation</button>
-      <button data-tab="library">Script library</button>
-      <button data-tab="automation">Automation &amp; cost</button>
-    </nav>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="t-utilities" aria-controls="tab-utilities" aria-selected="true" data-tab="utilities" class="active">Utilities</button>
+      <button role="tab" id="t-tasks" aria-controls="tab-tasks" aria-selected="false" tabindex="-1" data-tab="tasks">Tasks &amp; approvals <span id="tabBadge" class="badge" hidden></span></button>
+      <button role="tab" id="t-connectors" aria-controls="tab-connectors" aria-selected="false" tabindex="-1" data-tab="connectors">Connectors</button>
+      <button role="tab" id="t-credentials" aria-controls="tab-credentials" aria-selected="false" tabindex="-1" data-tab="credentials">Credentials</button>
+      <button role="tab" id="t-reports" aria-controls="tab-reports" aria-selected="false" tabindex="-1" data-tab="reports">Reports</button>
+      <button role="tab" id="t-docs" aria-controls="tab-docs" aria-selected="false" tabindex="-1" data-tab="docs">Documentation</button>
+      <button role="tab" id="t-library" aria-controls="tab-library" aria-selected="false" tabindex="-1" data-tab="library">Script library</button>
+      <button role="tab" id="t-automation" aria-controls="tab-automation" aria-selected="false" tabindex="-1" data-tab="automation">Automation &amp; cost</button>
+    </div>
 
-    <section id="tab-utilities" class="panel">
+    <section id="tab-utilities" class="panel" role="tabpanel" aria-labelledby="t-utilities">
+      <h2>Run a utility</h2>
       <div class="util-form">
-        <label>Device (Ninja device id or name)<input id="utilDevice" placeholder="e.g. 1042 or FRONTDESK-01"></label>
-        <label>Ninja ticket # (optional)<input id="utilTicket" inputmode="numeric"></label>
+        <label>Device<input id="utilDevice" placeholder="Id or name, e.g. FRONTDESK-01"></label>
+        <label>Ticket # (optional)<input id="utilTicket" inputmode="numeric" placeholder="Adds an internal note"></label>
         <label>Engine<select id="utilEngine"><option value="playbook">Built-in playbook (free)</option><option value="claude">Claude agent (API key, pay per use)</option></select></label>
       </div>
       <p id="noClaude" class="hint" hidden>No Claude API key: that's fine. These buttons run built-in playbooks through NinjaOne, IRONSCALES, Cloudflare, GitHub and WordPress, with the same approvals, .txt logs, PDF reports and ticket notes, at no cost. A Claude key is optional; it only adds free-form asks and AI judgment.</p>
       <div class="util-grid">
-        <button class="util" data-util="cleanup"><b>PC cleanup</b><small>report → apply temp/WU/DO caches</small></button>
-        <button class="util" data-util="health"><b>Health check</b><small>disk, SMART, Defender, BitLocker, events</small></button>
-        <button class="util" data-util="updates"><b>Updates</b><small>pending patches; install needs approval</small></button>
-        <button class="util" data-util="readiness"><b>Entra/Intune readiness</b><small>migration blockers per device</small></button>
-        <button class="util" data-util="alerts"><b>Alert triage</b><small>all active Ninja alerts</small></button>
-        <button class="util" data-util="phishing"><b>Phishing review</b><small>IRONSCALES incidents this week</small></button>
-        <button class="util" data-util="dnsaudit"><b>DNS mail audit</b><small>SPF / DKIM / DMARC on Cloudflare</small></button>
-        <button class="util" data-util="github"><b>GitHub security</b><small>Dependabot alerts + failed runs</small></button>
-        <button class="util" data-util="wordpress"><b>WordPress review</b><small>plugins across managed sites</small></button>
-        <button class="util" id="splashBtn"><b>Splashtop</b><small>open console (manual session)</small></button>
+        <button class="util" data-util="cleanup"><span class="tag">Device</span><b>PC cleanup</b><small>Report first, then clear temp, Windows Update and Delivery Optimization caches</small></button>
+        <button class="util" data-util="health"><span class="tag">Device</span><b>Health check</b><small>Disk, SMART, Defender, BitLocker and event log</small></button>
+        <button class="util" data-util="updates"><span class="tag">Device</span><b>Updates</b><small>Pending patches. Installing asks for your approval</small></button>
+        <button class="util" data-util="readiness"><span class="tag">Device</span><b>Entra / Intune readiness</b><small>Migration blockers for this device</small></button>
+        <button class="util" data-util="alerts"><span class="tag">All clients</span><b>Alert triage</b><small>Every active NinjaOne alert, grouped</small></button>
+        <button class="util" data-util="phishing"><span class="tag">All clients</span><b>Phishing review</b><small>IRONSCALES incidents this week</small></button>
+        <button class="util" data-util="dnsaudit"><span class="tag">All clients</span><b>DNS mail audit</b><small>SPF, DKIM and DMARC on every Cloudflare zone</small></button>
+        <button class="util" data-util="github"><span class="tag">All clients</span><b>GitHub security</b><small>Dependabot alerts and failed runs</small></button>
+        <button class="util" data-util="wordpress"><span class="tag">All clients</span><b>WordPress review</b><small>Plugins across managed sites</small></button>
+        <button class="util" id="splashBtn"><span class="tag">Opens in browser</span><b>Splashtop</b><small>Start a remote session yourself</small></button>
       </div>
     </section>
 
-    <section id="tab-tasks" class="panel" hidden>
+    <section id="tab-tasks" class="panel" role="tabpanel" aria-labelledby="t-tasks" hidden>
       <h2>Waiting for your approval</h2>
       <div id="approvals" class="list"></div>
       <h2>Tasks</h2>
       <div id="tasks" class="list"></div>
     </section>
 
-    <section id="tab-connectors" class="panel" hidden>
+    <section id="tab-connectors" class="panel" role="tabpanel" aria-labelledby="t-connectors" hidden>
+      <h2>Connectors</h2>
+      <p class="muted lede">Each service keeps its own sign-in. Values you save here are encrypted on this PC and never shown again.</p>
       <div id="connectors" class="conn-grid"></div>
     </section>
 
-    <section id="tab-credentials" class="panel" hidden>
+    <section id="tab-credentials" class="panel" role="tabpanel" aria-labelledby="t-credentials" hidden>
+      <h2>Credentials</h2>
       <form id="credForm" class="cred-form">
-        <input name="name" placeholder="service.key  (e.g. ninjaone.clientSecret)" required>
-        <input name="account" placeholder="account / tenant (optional)">
-        <input name="value" type="password" placeholder="value (stored encrypted, never shown again)" required autocomplete="new-password">
-        <button>Save</button>
+        <input name="name" placeholder="service.key, e.g. ninjaone.clientSecret" aria-label="Name (service.key)" required>
+        <input name="account" placeholder="Account or tenant (optional)" aria-label="Account or tenant">
+        <input name="value" type="password" placeholder="Value: encrypted, never shown again" aria-label="Value" required autocomplete="new-password">
+        <button class="primary">Save credential</button>
       </form>
       <p class="muted">Secrets are AES-256-GCM encrypted on this machine. They are never sent to the browser or to Claude. Microsoft access uses your sign-in (OAuth), not a stored password.</p>
       <table class="tbl"><thead><tr><th>Name</th><th>Service</th><th>Account</th><th>Updated</th><th>Last used</th><th></th></tr></thead><tbody id="creds"></tbody></table>
-      <details><summary>Access audit</summary><pre id="credAudit" class="pre"></pre></details>
+      <details><summary>Access audit log</summary><pre id="credAudit" class="pre"></pre></details>
     </section>
 
-    <section id="tab-reports" class="panel" hidden>
+    <section id="tab-reports" class="panel" role="tabpanel" aria-labelledby="t-reports" hidden>
+      <h2>Reports</h2>
       <form id="rangeForm" class="cred-form">
         <label>From <input type="date" name="from" required></label>
         <label>To <input type="date" name="to" required></label>
-        <button>Build PDF</button>
+        <button class="primary">Build PDF</button>
       </form>
       <div id="reports" class="list"></div>
     </section>
 
-    <section id="tab-docs" class="panel docs" hidden>
+    <section id="tab-docs" class="panel docs" role="tabpanel" aria-labelledby="t-docs" hidden>
       <aside id="docTree" class="doc-tree"></aside>
       <article id="docView" class="doc-view"><p class="muted">Pick a page. OneNote imports appear under <code>onenote/</code>.</p></article>
     </section>
 
-    <section id="tab-library" class="panel" hidden>
-      <p class="muted">Upload each script to NinjaOne (Administration › Library › Automation), then paste the Ninja script id here so the agent can run it. Upload <code>OpsConsole-Runner.ps1</code> too and map it as <code>runner</code> for free-form PowerShell.</p>
+    <section id="tab-library" class="panel" role="tabpanel" aria-labelledby="t-library" hidden>
+      <h2>Script library</h2>
+      <p class="muted lede">Upload each script to NinjaOne (Administration › Library › Automation), then paste the Ninja script id here so the agent can run it. Upload <code>OpsConsole-Runner.ps1</code> too and map it as <code>runner</code> for free-form PowerShell.</p>
       <div id="library" class="list"></div>
     </section>
 
-    <section id="tab-automation" class="panel" hidden>
+    <section id="tab-automation" class="panel" role="tabpanel" aria-labelledby="t-automation" hidden>
       <h2>Claude API spend</h2>
       <div class="meter"><div id="meterBar"></div></div>
       <p id="meterText" class="muted"></p>
@@ -128,16 +142,16 @@
       <form id="budgetForm" class="cred-form">
         <label>Monthly budget (USD) <input name="monthlyBudgetUsd" type="number" min="0" step="1"></label>
         <label>Per-task cap (USD) <input name="perTaskCapUsd" type="number" min="0" step="0.5"></label>
-        <button>Save budgets</button>
+        <button class="primary">Save budgets</button>
       </form>
       <p class="muted">Going over either limit holds the task for your approval (cost gate) before Claude spends more. 0 = no limit.</p>
       <h2>Scheduled tasks</h2>
       <form id="schedForm" class="cred-form">
-        <input name="name" placeholder="Name" required>
-        <input name="time" type="time" required value="02:15">
-        <select name="preset"><option value="">Custom prompt…</option></select>
-        <input name="prompt" placeholder="What should the agent do?" style="flex:1;min-width:260px" required>
-        <button>Add schedule</button>
+        <input name="name" placeholder="Name" aria-label="Schedule name" required>
+        <input name="time" type="time" required value="02:15" aria-label="Time of day">
+        <select name="preset" aria-label="Preset"><option value="">Custom prompt…</option></select>
+        <input name="prompt" placeholder="What should run? A prompt, or playbook:health:DEVICE" aria-label="What should run" required>
+        <button class="primary">Add schedule</button>
       </form>
       <div id="daysPick" class="row days-pick"></div>
       <div id="schedules" class="list"></div>
@@ -145,7 +159,7 @@
 
   </main>
 
-  <dialog id="logDialog"><form method="dialog"><pre id="logText" class="pre"></pre><button>Close</button></form></dialog>
+  <dialog id="logDialog" aria-label="Task log"><form method="dialog"><pre id="logText" class="pre"></pre><button>Close</button></form></dialog>
 
   <script type="module" src="/app.js"></script>
 </body>
