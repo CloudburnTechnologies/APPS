@@ -1,0 +1,29 @@
+{
+  "name": "truckbroker-io",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TruckBroker.io: Launchpad sign-in, platform tiles and How-to-link guides",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:preview": "node scripts/build.mjs --preview",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test --experimental-strip-types --no-warnings 'test/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.20.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.24.0"
+  }
+}

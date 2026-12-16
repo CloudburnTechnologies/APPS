@@ -10,5 +10,8 @@ A local web app where a Claude agent runs MSP operations through **NinjaOne**, *
 
 Start with [docs/SETUP.md](docs/SETUP.md). Hosting decision: [docs/HOSTING.md](docs/HOSTING.md). Plan and status: [docs/OUTLINE.md](docs/OUTLINE.md).
 
+## TruckBroker.io (`truckbroker/`)
+Launchpad web app: Google/Apple sign-in, one-tap tiles for Direct Freight and Trulos, How-to-link guides that forward load alerts to a per-user inbox, and Add Any Platform. See [truckbroker/README.md](truckbroker/README.md) and the [20-phase workflow](truckbroker/docs/WORKFLOW.md).
+
 ## Documentation (`documentation/`)
 OneNote import target, plus the [AD → Entra/Intune migration runbook](documentation/research/migration/RUNBOOK.md) and its [Karpathy-loop log](documentation/research/migration/loop-log.md).
