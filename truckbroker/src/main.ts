@@ -74,42 +74,52 @@ function renderSignIn(msg = '') {
     h(
       'main',
       { class: 'signin' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'TB'), h('span', {}, 'TruckBroker', h('em', {}, '.io'))),
-      h('h1', {}, 'All your load boards, one tap away.'),
-      h('p', { class: 'lede' }, 'Open Direct Freight, Trulos and the rest from one Launchpad, and forward their alerts into one feed.'),
       h(
-        'div',
-        { class: 'stack' },
-        h('button', { class: 'btn btn-provider', type: 'button', onclick: () => go('google') }, googleIcon(), 'Continue with Google'),
-        h('button', { class: 'btn btn-provider btn-apple', type: 'button', onclick: () => go('apple') }, appleIcon(), 'Continue with Apple'),
+        'section',
+        { class: 'hero' },
+        h(
+          'div',
+          { class: 'sign sign-hero' },
+          h('span', { class: 'exit-tab' }, 'EXIT 1'),
+          h('p', { class: 'sign-kicker' }, 'TruckBroker', h('span', {}, '.io')),
+          h('h1', {}, 'Every load board', h('br'), 'one tap away'),
+          h('p', { class: 'sign-sub' }, arrowIcon(), h('span', {}, 'Direct Freight'), h('span', {}, 'Trulos'), h('span', {}, 'Your boards')),
+        ),
+        roadArt(),
       ),
       h(
-        'form',
-        {
-          class: 'magic',
-          novalidate: true,
-          onsubmit: async (e: Event) => {
-            e.preventDefault();
-            if (!isEmail(email.value)) {
-              status.textContent = 'Enter a valid email address.';
-              email.focus();
-              return;
-            }
-            status.textContent = 'Sending…';
-            const err = await auth.magicLink(email.value);
-            status.textContent = err ?? 'Check your email for a sign-in link.';
+        'section',
+        { class: 'gate' },
+        h('p', { class: 'lede' }, 'Open your boards from one Launchpad and forward their load alerts into one feed.'),
+        h(
+          'div',
+          { class: 'stack' },
+          h('button', { class: 'btn btn-provider', type: 'button', onclick: () => go('google') }, googleIcon(), 'Continue with Google'),
+          h('button', { class: 'btn btn-provider btn-apple', type: 'button', onclick: () => go('apple') }, appleIcon(), 'Continue with Apple'),
+        ),
+        h(
+          'form',
+          {
+            class: 'magic',
+            novalidate: true,
+            onsubmit: async (e: Event) => {
+              e.preventDefault();
+              if (!isEmail(email.value)) {
+                status.textContent = 'Enter a valid email address.';
+                email.focus();
+                return;
+              }
+              status.textContent = 'Sending…';
+              const err = await auth.magicLink(email.value);
+              status.textContent = err ?? 'Check your email for a sign-in link.';
+            },
           },
-        },
-        h('label', { for: 'email' }, 'Or get a sign-in link by email'),
-        h('div', { class: 'row' }, email, h('button', { class: 'btn btn-ghost', type: 'submit' }, 'Send link')),
-      ),
-      status,
-      !auth.configured &&
-        h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('google') }, 'Try the preview'),
-      h(
-        'p',
-        { class: 'fineprint' },
-        'This signs you in to TruckBroker.io only. Your Direct Freight, Trulos and other accounts stay separate, and we never ask for their passwords.',
+          h('label', { for: 'email' }, 'Or get a sign-in link by email'),
+          h('div', { class: 'row' }, email, h('button', { class: 'btn btn-ghost', type: 'submit' }, 'Send link')),
+        ),
+        status,
+        !auth.configured && h('button', { class: 'btn btn-go', type: 'button', onclick: () => go('google') }, 'Try the preview', arrowIcon()),
+        h('p', { class: 'fineprint' }, 'This signs you in to TruckBroker.io only. Your Direct Freight, Trulos and other accounts stay separate, and we never ask for their passwords.'),
       ),
     ),
     footer(),
@@ -117,7 +127,7 @@ function renderSignIn(msg = '') {
 }
 
 // ---------- Launchpad ----------
-function tile(p: Platform): HTMLElement {
+function tile(p: Platform, exitNo: number): HTMLElement {
   const link = linkFor(state, p.id);
   const health = healthOf(link.status);
   const icon = p.logo
@@ -125,38 +135,41 @@ function tile(p: Platform): HTMLElement {
     : p.favicon
       ? faviconIcon(p)
       : h('span', { class: 'mono', 'aria-hidden': 'true' }, monogram(p.name));
+  const [primary, ...more] = p.launchers;
   return h(
     'li',
-    { class: 'tile' },
+    { class: 'tile-wrap', style: `--i:${exitNo}` },
     h(
-      'div',
-      { class: 'tile-head' },
-      h('div', { class: 'tile-icon' }, icon),
-      h('div', {}, h('h2', {}, p.name), h('span', { class: 'badge' }, tierLabel(p.tiers))),
-      h('span', { class: `dot dot-${health}`, role: 'img', 'aria-label': healthLabel(link.status), title: healthLabel(link.status) }),
-    ),
-    h('p', { class: 'tile-status' }, healthLabel(link.status)),
-    h(
-      'div',
-      { class: 'tile-actions' },
-      ...p.launchers.map((l, i) =>
+      'article',
+      { class: 'sign tile' },
+      h('span', { class: 'exit-tab' }, `EXIT ${exitNo}`),
+      h(
+        'div',
+        { class: 'tile-head' },
+        h('div', { class: 'tile-icon' }, icon),
+        h('div', { class: 'tile-title' }, h('h2', {}, p.name), h('span', { class: 'plate' }, tierLabel(p.tiers))),
+      ),
+      h('p', { class: `status status-${health}` }, h('span', { class: 'dot', 'aria-hidden': 'true' }), healthLabel(link.status)),
+      primary &&
         h(
           'a',
-          {
-            class: i === 0 ? 'btn btn-primary' : 'btn btn-ghost',
-            href: l.url,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            onclick: () => {
-              if (!navigator.onLine) toast(`You're offline. ${p.name} will load when you have signal.`);
-            },
-          },
-          l.label,
+          { class: 'btn btn-sign', href: primary.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => offlineHint(p) },
+          primary.label,
+          arrowIcon(),
         ),
-      ),
-      h('button', { class: 'btn btn-link', type: 'button', onclick: () => openGuide(p) }, link.status === 'not_set' ? 'How to link' : 'Link settings'),
+      more.length > 0 &&
+        h(
+          'div',
+          { class: 'more-links' },
+          ...more.map((l) => h('a', { class: 'btn btn-outline', href: l.url, target: '_blank', rel: 'noopener noreferrer', onclick: () => offlineHint(p) }, l.label)),
+        ),
+      h('button', { class: 'btn btn-link', type: 'button', onclick: () => openGuide(p) }, link.status === 'not_set' ? 'How to link →' : 'Link settings →'),
     ),
   );
+}
+
+function offlineHint(p: Platform) {
+  if (!navigator.onLine) toast(`You're offline. ${p.name} will load when you have signal.`);
 }
 
 function renderLaunchpad() {
@@ -167,22 +180,30 @@ function renderLaunchpad() {
     h(
       'header',
       { class: 'top' },
-      h('div', { class: 'brand small' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'TB'), h('span', {}, 'Launchpad')),
+      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'TB'), h('span', {}, 'TruckBroker', h('em', {}, '.io'))),
       h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => auth.signOut() }, 'Sign out'),
     ),
     h(
       'main',
       { class: 'pad' },
+      h(
+        'section',
+        { class: 'pad-hero' },
+        h('div', {}, h('p', { class: 'eyebrow' }, user?.name ? `Hi ${user.name.split(' ')[0]}` : 'Welcome back'), h('h1', {}, 'Your Launchpad')),
+        h('div', { class: 'milepost', role: 'img', 'aria-label': `${linked} of ${platforms.length} platforms linked` }, h('span', {}, 'LINKED'), h('strong', {}, `${linked}/${platforms.length}`)),
+      ),
       user?.demo && h('p', { class: 'banner' }, 'Preview mode: links and settings are saved on this device only.'),
       !navigator.onLine && h('p', { class: 'banner banner-warn', role: 'status' }, "You're offline. Tiles still open; alerts sync when you're back."),
       state.pendingSync.length > 0 && h('p', { class: 'banner', role: 'status' }, 'Your account is saved. We are still syncing it to our CRM and will retry automatically.'),
-      h('h1', { class: 'pad-title' }, user?.name ? `Hi ${user.name.split(' ')[0]}` : 'Your platforms'),
-      h('p', { class: 'muted' }, `${linked} of ${platforms.length} linked. Tap a platform to open it, or "How to link" to send its alerts here.`),
       h(
         'ul',
         { class: 'grid' },
-        ...platforms.map(tile),
-        h('li', { class: 'tile tile-add' }, h('button', { class: 'add-btn', type: 'button', onclick: openAdd }, h('span', { 'aria-hidden': 'true' }, '+'), 'Add a platform')),
+        ...platforms.map((p, i) => tile(p, i + 1)),
+        h(
+          'li',
+          { class: 'tile-wrap', style: `--i:${platforms.length + 1}` },
+          h('button', { class: 'add-btn', type: 'button', onclick: openAdd }, h('span', { class: 'diamond', 'aria-hidden': 'true' }, h('span', {}, '+')), h('strong', {}, 'Add a platform'), h('small', {}, 'Any load board, TMS or factoring site')),
+        ),
       ),
     ),
     footer(),
@@ -196,7 +217,7 @@ function openSheet(title: string, ...body: (Node | false | null)[]) {
     h(
       'div',
       { class: 'sheet-inner' },
-      h('div', { class: 'sheet-head' }, h('h2', { id: 'sheet-title' }, title), h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': 'Close', onclick: () => sheet.close() }, 'Close')),
+      h('div', { class: 'sheet-head' }, h('h2', { id: 'sheet-title' }, title), h('button', { class: 'btn btn-close', type: 'button', 'aria-label': 'Close', onclick: () => sheet.close() }, '✕')),
       ...body.filter((b): b is Node => !!b),
     ),
   );
@@ -213,14 +234,19 @@ function openGuide(p: Platform) {
     h(
       'ol',
       { class: 'steps' },
-      ...g.steps.map((s) =>
+      ...g.steps.map((s, i) =>
         h(
           'li',
           {},
-          h('strong', {}, s.title),
-          !s.verified && h('span', { class: 'tag-unverified', title: 'Not yet checked against the current site' }, 'Check on their site'),
-          h('p', {}, s.body),
-          s.copy && h('div', { class: 'copy-row' }, h('code', {}, s.copy), h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => copy(s.copy!) }, 'Copy')),
+          shield(i + 1),
+          h(
+            'div',
+            {},
+            h('strong', {}, s.title),
+            !s.verified && h('span', { class: 'tag-unverified', title: 'Not yet checked against the current site' }, 'Check on their site'),
+            h('p', {}, s.body),
+            s.copy && h('div', { class: 'copy-row' }, h('code', {}, s.copy), h('button', { class: 'btn btn-go btn-sm', type: 'button', onclick: () => copy(s.copy!) }, 'Copy')),
+          ),
         ),
       ),
     ),
@@ -230,7 +256,7 @@ function openGuide(p: Platform) {
       'div',
       { class: 'sheet-actions' },
       link.status === 'not_set'
-        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => updateLink(p, 'forwarding', 'Nice. The dot turns green when the first load arrives.') }, 'I set up forwarding')
+        ? h('button', { class: 'btn btn-go', type: 'button', onclick: () => updateLink(p, 'forwarding', 'Nice. The light turns green when the first load arrives.') }, 'I set up forwarding')
         : h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => updateLink(p, 'not_set', 'Link reset. Repeat steps 3 and 4 to reconnect.') }, 'Reset link'),
       !p.official && h('button', { class: 'btn btn-ghost danger', type: 'button', onclick: () => removeCustom(p) }, 'Remove tile'),
     ),
@@ -285,7 +311,7 @@ function openAdd() {
       h('label', { for: 'psite' }, 'Website'),
       site,
       msg,
-      h('button', { class: 'btn btn-primary', type: 'submit' }, 'Add tile'),
+      h('button', { class: 'btn btn-go', type: 'submit' }, 'Add tile'),
     ),
   );
   name.focus();
@@ -319,6 +345,47 @@ function svg(path: string, fill = 'currentColor'): SVGSVGElement {
   s.append(p);
   return s;
 }
+const arrowIcon = () => svg('M5 12h11.6l-4.3-4.3 1.4-1.4L20.4 13l-6.7 6.7-1.4-1.4 4.3-4.3H5z');
+
+function shield(n: number): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 40 42');
+  s.setAttribute('class', 'shield');
+  s.setAttribute('aria-hidden', 'true');
+  const top = document.createElementNS(ns, 'path');
+  top.setAttribute('d', 'M3 4c6 2 11 2 17-1 6 3 11 3 17 1l1 9H2z');
+  top.setAttribute('class', 'shield-top');
+  const body = document.createElementNS(ns, 'path');
+  body.setAttribute('d', 'M2 15h36c0 13-7 21-18 26C9 36 2 28 2 15z');
+  body.setAttribute('class', 'shield-body');
+  const t = document.createElementNS(ns, 'text');
+  t.setAttribute('x', '20');
+  t.setAttribute('y', '33');
+  t.setAttribute('text-anchor', 'middle');
+  t.textContent = String(n);
+  s.append(top, body, t);
+  return s;
+}
+
+function roadArt(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 400 120');
+  s.setAttribute('preserveAspectRatio', 'none');
+  s.setAttribute('class', 'road');
+  s.setAttribute('aria-hidden', 'true');
+  const mk = (tag: string, attrs: Record<string, string>) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    s.append(el);
+  };
+  mk('path', { d: 'M170 0h60l170 120H0z', class: 'road-surface' });
+  mk('path', { d: 'M172 0L8 120M228 0l164 120', class: 'road-edge' });
+  mk('path', { d: 'M200 0v120', class: 'road-dash' });
+  return s;
+}
+
 const googleIcon = () =>
   svg('M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1a5.9 5.9 0 1 1 0-11.8c1.84 0 3.07.78 3.78 1.45l2.57-2.48A9.6 9.6 0 0 0 12 2.4a9.6 9.6 0 1 0 0 19.2c5.54 0 9.21-3.9 9.21-9.38 0-.63-.07-1.1-.16-1.6z');
 const appleIcon = () =>

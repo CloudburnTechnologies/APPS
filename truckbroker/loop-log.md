@@ -32,3 +32,13 @@ Fixed the lowest UI items only: hid the empty toast, stopped the Send-link overf
 | Link < 2 min | 4 | unchanged |
 
 **Result: `LOOP: BLOCKED` — Secure and Synced can only move with a Supabase project and GHL credentials.** Not looping further. Everything that doesn't need credentials passes.
+
+## Visual redesign (Jason: "make this look much better") · 2026-12-16
+Interstate guide-sign look: sign-green tiles with EXIT tabs, route-shield step numbers, work-zone orange Add tile, Overpass type (self-hosted, no font CDN).
+| Item | Score | Evidence |
+|---|---|---|
+| Works | 4 | 14/14 tests, typecheck + lint clean, mobile walkthrough passes |
+| Simple | 5 | unchanged: open = 1 tap, link = 3 taps |
+| Fast | 5 | Lighthouse mobile performance 100, accessibility 100, LCP 1.4 s (fonts added ~40 KB) |
+| Reliable | 4 | no overflow, 0 targets < 44px, 0 console errors, reduced motion stops all animation |
+Secure / Synced unchanged (blocked on credentials). One round; no further looping.
