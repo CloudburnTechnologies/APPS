@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="starship" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>XIT Command Bridge</title>
+  <script>
+    // Apply the saved theme before first paint (no flash).
+    try { const t = localStorage.getItem("bridge.theme"), m = localStorage.getItem("bridge.mode");
+      if (t) document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.mode = m || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch {}
+  </script>
+  <link rel="stylesheet" href="bridge.css">
+</head>
+<body>
+  <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+  <div class="fx-nebula" aria-hidden="true"></div>
+  <div class="fx-grid" aria-hidden="true"><div class="sun"></div><div class="floor"></div></div>
+  <div class="fx-scan" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="core" aria-hidden="true"></span>
+        <div><div class="logo">XIT COMMAND BRIDGE</div><div class="stardate" id="clock">—</div></div>
+        <span class="demo-badge" id="demoBadge" hidden title="NinjaOne is not connected, so tickets, customers and alerts are made up">DEMO DATA</span>
+      </div>
+      <div class="lights" id="lights" aria-label="Connector status"></div>
+      <button class="search" id="openPalette" title="Search tickets, customers, apps (Ctrl+K)"><span>⌕ Search or jump…</span><kbd>Ctrl K</kbd></button>
+      <div class="toggles">
+        <div class="seg" role="radiogroup" aria-label="Theme" id="themeSeg">
+          <button role="radio" data-theme="starship">Starship</button>
+          <button role="radio" data-theme="obsidian">Obsidian</button>
+          <button role="radio" data-theme="neon">Neon</button>
+          <button role="radio" data-theme="mission">Mission</button>
+          <button role="radio" data-theme="nebula">Nebula</button>
+          <button role="radio" data-theme="mono">Flat B&amp;W</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Light or dark" id="modeSeg">
+          <button role="radio" data-mode="light">☀ Light mode</button>
+          <button role="radio" data-mode="dark">☾ Dark mode</button>
+        </div>
+      </div>
+      <a class="back" href="/" title="Back to the Ops Console">⟵ Console</a>
+    </header>
+
+    <main class="deck">
+      <section class="card vitals" aria-labelledby="hVitals">
+        <h2 id="hVitals">Fleet vitals</h2>
+        <div class="rings" id="rings"></div>
+        <dl class="stats" id="stats"></dl>
+        <h2 class="sub">Load by customer <small><i class="key" style="background:var(--ac)"></i>tickets <i class="key" style="background:var(--crit)"></i>alerts</small></h2>
+        <ol class="load" id="load"></ol>
+      </section>
+
+      <section class="card center" aria-labelledby="hMap">
+        <div class="map-wrap">
+          <h2 id="hMap">Customer star map <small id="mapHint">size = devices · color = health · click a planet</small></h2>
+          <svg id="starmap" role="img" aria-label="Customers as planets around XIT"></svg>
+        </div>
+        <div class="tickets-wrap">
+          <h2>Open tickets <span class="count" id="ticketCount">0</span>
+            <span class="filters" id="filters" role="group" aria-label="Filter tickets">
+              <button data-f="all" aria-pressed="true">All</button><button data-f="P1">P1</button><button data-f="P2">P2</button><button data-f="overdue">Overdue</button>
+            </span>
+          </h2>
+          <ol class="tickets" id="tickets"></ol>
+        </div>
+      </section>
+
+      <section class="card side" aria-labelledby="hLaunch">
+        <h2 id="hLaunch">Quick launch</h2>
+        <nav class="apps" id="apps"></nav>
+        <h2>Live feed</h2>
+        <ol class="feed" id="feed"></ol>
+        <h2 class="sub">Script bay <small>launch from a ticket</small></h2>
+        <ul class="bay" id="bay"></ul>
+      </section>
+    </main>
+
+    <footer class="ticker" aria-label="Active alerts"><div class="track" id="ticker"></div></footer>
+  </div>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="hud" class="hud" aria-labelledby="hudTitle">
+    <div class="hud-inner" id="hudBody"></div>
+    <button class="hud-x" id="hudClose" aria-label="Close">✕</button>
+  </dialog>
+
+  <dialog id="palette" class="palette" aria-label="Search">
+    <input id="paletteInput" placeholder="Ticket #, customer, device, app…" autocomplete="off" spellcheck="false">
+    <ol id="paletteList"></ol>
+  </dialog>
+
+  <script type="module" src="bridge.js"></script>
+</body>
+</html>

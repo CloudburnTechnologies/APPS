@@ -28,6 +28,11 @@ Ticket, customer, contact, device. Buttons: **ScreenConnect join**, **NinjaOne d
 
 Metric (lower is better): clicks from ticket to remote session ×3 · console errors ×5 · demo data not labelled ×3 · actions that skip a gate ×5 · visual checklist misses (0–10) ×1 · frame time over 16 ms at 4K ×2.
 
+## Status (2026-12-17)
+Built: `ops-console/web/bridge.html` (+ `bridge.css`, `bridge.js`, `bridge-demo.js`), `src/bridge.ts`, routes `GET /api/bridge` and `POST /api/bridge/launch`, `bridge.example.json`, 7 new tests. Themes: Starship, Obsidian, Neon, Mission, Nebula, Flat B&W, each with light and dark mode (top-right toggles; `T` cycles themes, `L` flips light/dark; the choice is saved in the browser). Loop results: `docs/bridge-loop-log.md`.
+
+Still to verify on your tenant (marked VERIFY in code): NinjaOne ticket-board endpoint and field names, NinjaOne and ScreenConnect deep-link formats. Patch compliance ring shows "—" until the NinjaOne patch report is wired.
+
 ## Milestones
 1. Style picked (style board: `docs/bridge-style-options.html`), then Karpathy loop on the layout
 2. Backend `/api/bridge` + `bridge.json` + tests

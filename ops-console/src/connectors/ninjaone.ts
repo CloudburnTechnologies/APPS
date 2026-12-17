@@ -89,6 +89,13 @@ export const ninja = {
 
   getTicket: (ticketId: number) => call("GET", `/v2/ticketing/ticket/${ticketId}`),
 
+  /** Open tickets from a ticket board (Ticketing > boards; id 1 is usually "All tickets"). VERIFY body and response shape. */
+  async listOpenTickets(boardId = 1): Promise<Record<string, any>[]> {
+    const r = await call<{ data?: Record<string, any>[] } | Record<string, any>[]>("POST", `/v2/ticketing/trigger/board/${boardId}/run`, { sortBy: [{ field: "createTime", direction: "DESC" }], pageSize: 200 });
+    const rows = Array.isArray(r) ? r : r?.data ?? [];
+    return rows.filter(t => !/CLOSED|RESOLVED/i.test(String(t.status?.name ?? t.status?.displayName ?? t.status ?? "")));
+  },
+
   /** Internal (non-public) note on a NinjaOne ticket. Multipart with a JSON "comment" part. VERIFY field names. */
   async addInternalNote(ticketId: number, body: string) {
     const fd = new FormData();

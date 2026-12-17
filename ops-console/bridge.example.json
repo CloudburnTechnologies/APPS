@@ -1,0 +1,30 @@
+{
+  "_readme": "Copy to data/bridge.json and edit. Only http(s) links are shown. customers are keyed by the NinjaOne organization name (or id). scriptRules are checked top to bottom against ticket subject + description; script must be a library id.",
+  "ticketBoardId": 1,
+  "slaHours": { "P1": 1, "P2": 4, "P3": 24, "P4": 72 },
+  "apps": [
+    { "label": "NinjaOne", "icon": "N1", "group": "RMM", "url": "https://app.ninjarmm.com/" },
+    { "label": "ScreenConnect", "icon": "SC", "group": "Remote", "url": "https://example.screenconnect.com/Host" },
+    { "label": "M365 Admin", "icon": "365", "group": "Microsoft", "url": "https://admin.microsoft.com/" },
+    { "label": "Entra", "icon": "EN", "group": "Microsoft", "url": "https://entra.microsoft.com/" },
+    { "label": "Intune", "icon": "IN", "group": "Microsoft", "url": "https://intune.microsoft.com/" },
+    { "label": "Exchange", "icon": "EX", "group": "Microsoft", "url": "https://admin.exchange.microsoft.com/" },
+    { "label": "Partner Center", "icon": "PC", "group": "Microsoft", "url": "https://partner.microsoft.com/dashboard" },
+    { "label": "Cloudflare", "icon": "CF", "group": "DNS", "url": "https://dash.cloudflare.com/" },
+    { "label": "IRONSCALES", "icon": "IS", "group": "Email security", "url": "https://members.ironscales.com/" },
+    { "label": "WordPress", "icon": "WP", "group": "Web", "url": "https://wordpress.com/sites" },
+    { "label": "GitHub", "icon": "GH", "group": "Code", "url": "https://github.com/cloudburntechnologies" },
+    { "label": "Splashtop", "icon": "ST", "group": "Remote", "url": "https://my.splashtop.com/" }
+  ],
+  "customers": {
+    "Example Customer": {
+      "tier": "Gold",
+      "contact": { "name": "Office manager", "phone": "+1 555 0100", "email": "office@example.com" },
+      "links": [ { "label": "Customer portal", "url": "https://example.com/portal" } ],
+      "docs": [ { "label": "Network diagram", "url": "https://example.sharepoint.com/sites/IT/network.pdf" } ]
+    }
+  },
+  "scriptRules": [
+    { "match": "printer|spool", "script": "health-check", "mode": "report", "reason": "Printing issue: check spooler and event logs first" }
+  ]
+}
