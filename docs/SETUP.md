@@ -130,7 +130,13 @@ Everything except the ask bar works. Each Utilities button runs a built-in playb
 - Gated actions show up under **Tasks & approvals** with the exact command, the gates it tripped and why. Approve or deny with an optional note.
 - Every task produces a `.txt` log (hash-chained; the download carries an integrity header), a PDF report, and an internal note on the ticket.
 
+## Launchpad (`/launchpad.html`)
+One page to connect everything the Command Bridge needs. Open it from **🚀 Launchpad** in the console (or the **DEMO DATA** badge on the bridge).
+- A readiness ring and 6 steps: Microsoft sign-in, NinjaOne, ScreenConnect, bridge settings, Claude key (optional), extras.
+- One card per service: type keys straight into the card (saved to the encrypted vault, never shown again), **Sign in with NinjaOne** (browser OAuth), **Test**, a link to where each key is created, and **Open** for the vendor console.
+- **Setup file:** drop a JSON file to set non-secret values in one go (`ninjaone.baseUrl`, `screenconnect.baseUrl`, `cloudflare.accountId`, `github.org`, `splashtop.consoleUrl`) plus the bridge's apps, customers, SLA hours and script rules. Secrets in a setup file are refused.
+
 ## Command Bridge (`/bridge.html`)
-1. Copy `ops-console/bridge.example.json` to `ops-console/data/bridge.json` and edit: quick-launch apps, per-customer contacts, links and docs (keyed by the NinjaOne organization name), SLA hours per priority, the ticket board id, and keyword rules that pick a library script for each ticket.
+1. Copy `xit-console/bridge.example.json` to `xit-console/data/bridge.json` and edit: quick-launch apps, per-customer contacts, links and docs (keyed by the NinjaOne organization name), SLA hours per priority, the ticket board id, and keyword rules that pick a library script for each ticket.
 2. Save `ninjaone.*` credentials (and `screenconnect.*` for join links). Until NinjaOne is connected the bridge shows made-up data labelled **DEMO DATA**.
 3. Open it from the console's **🛰 Bridge** button. `Ctrl+K` searches tickets, customers and apps; `T` cycles themes; `L` switches light/dark.

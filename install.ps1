@@ -4,7 +4,7 @@
 # adds a desktop shortcut, then starts the app. No admin rights needed.
 & {
   $ErrorActionPreference = 'Stop'
-  $branch = 'claude/quirky-gauss-omksw2'
+  $branch = if ($env:XIT_BRANCH) { $env:XIT_BRANCH } else { 'claude/quirky-gauss-omksw2' }
   $zipUrl = "https://github.com/CloudburnTechnologies/APPS/archive/refs/heads/$branch.zip"
   $home_ = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
   $target = if ($env:XIT_INSTALL_DIR) { $env:XIT_INSTALL_DIR } else { Join-Path $home_ 'XIT' }

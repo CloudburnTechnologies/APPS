@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="starship" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>XIT Launchpad</title>
+  <script>
+    try { const t = localStorage.getItem("bridge.theme"), m = localStorage.getItem("bridge.mode");
+      if (t) document.documentElement.dataset.theme = t;
+      document.documentElement.dataset.mode = m || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch {}
+  </script>
+  <link rel="stylesheet" href="bridge.css">
+  <link rel="stylesheet" href="launchpad.css">
+</head>
+<body class="lp">
+  <div class="fx-nebula" aria-hidden="true"></div>
+  <div class="fx-grid" aria-hidden="true"><div class="sun"></div><div class="floor"></div></div>
+  <div class="fx-scan" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="core" aria-hidden="true"></span>
+      <div><div class="logo">XIT LAUNCHPAD</div><div class="stardate">Connect everything the Command Bridge needs</div></div>
+    </div>
+    <div class="toggles">
+      <div class="seg" role="radiogroup" aria-label="Theme" id="themeSeg">
+        <button role="radio" data-theme="starship">Starship</button><button role="radio" data-theme="obsidian">Obsidian</button>
+        <button role="radio" data-theme="neon">Neon</button><button role="radio" data-theme="mission">Mission</button>
+        <button role="radio" data-theme="nebula">Nebula</button><button role="radio" data-theme="mono">Flat B&amp;W</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Light or dark" id="modeSeg">
+        <button role="radio" data-mode="light">☀ Light mode</button><button role="radio" data-mode="dark">☾ Dark mode</button>
+      </div>
+    </div>
+    <nav class="navlinks"><a class="back" href="/">⟵ Console</a><a class="back" href="/bridge.html">Bridge ⟶</a></nav>
+  </header>
+
+  <main class="lp-main">
+    <aside class="card countdown" aria-labelledby="hReady">
+      <h2 id="hReady">Launch readiness</h2>
+      <div class="big-ring" id="bigRing"></div>
+      <p class="status-line" id="statusLine">Checking systems…</p>
+      <ol class="steps" id="steps"></ol>
+      <div class="launch-row">
+        <a class="btn go launch" id="launchBtn" href="/bridge.html">🚀 Launch Bridge</a>
+      </div>
+      <p class="note" id="launchNote"></p>
+
+      <h2 class="sub">Setup file</h2>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="setupFile" accept="application/json,.json" hidden>
+        <b>Drop a setup file here</b><span>or click to choose. It can set addresses, ids, apps and customer links. It cannot carry passwords or keys: type those into the cards.</span>
+      </label>
+      <p class="note" id="importResult" role="status" aria-live="polite"></p>
+    </aside>
+
+    <section class="services" aria-labelledby="hSvc">
+      <h2 id="hSvc">Systems <small id="svcHint"></small></h2>
+      <div class="svc-grid" id="svcGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="launchpad.js"></script>
+</body>
+</html>

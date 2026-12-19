@@ -8,6 +8,7 @@ A local web app where a Claude agent runs MSP operations through **NinjaOne**, *
 - **No Claude API key needed:** the Utilities buttons run built-in playbooks at no cost. A Claude key (pay per use) is optional and adds free-form asks.
 - **Credential manager:** Microsoft sign-in (OAuth + PKCE) restricted to the admin account. Connector secrets are AES-256-GCM encrypted on disk, never sent to the browser or the model, and every access is audited.
 
+- **Launchpad** (`/launchpad.html`): connect NinjaOne, ScreenConnect, Microsoft, Claude, Cloudflare, GitHub, WordPress and IRONSCALES from one page, with a readiness ring and a setup-file import.
 - **Command Bridge** (`/bridge.html`): full-screen spaceship-style view of open tickets, customers (as a star map), fleet ring gauges and alerts. Click a ticket for a popup with ScreenConnect/NinjaOne links, customer docs and a recommended cleanup script to launch (still approval-gated). 6 themes, each in light and dark. Plan: [docs/BRIDGE-PLAN.md](docs/BRIDGE-PLAN.md).
 
 Start with [docs/SETUP.md](docs/SETUP.md). Hosting decision: [docs/HOSTING.md](docs/HOSTING.md). Plan and status: [docs/OUTLINE.md](docs/OUTLINE.md).

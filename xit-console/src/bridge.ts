@@ -154,7 +154,8 @@ export async function getBridge(force = false) {
       links: {
         ninjaTicket: nl.ticket(t.id),
         ninjaDevice: t.deviceId ? nl.device(t.deviceId) : undefined,
-        screenconnect: scJoinUrl(scBase, scByName.get(deviceName.toLowerCase())),
+        // Exact join link when the API extension is set up; otherwise the Host page (launch-only mode).
+        screenconnect: scJoinUrl(scBase, scByName.get(deviceName.toLowerCase())) ?? (scBase ? `${scBase.replace(/\/$/, "")}/Host#Access` : undefined),
       },
       recommend: recommend(`${t.subject} ${t.description}`, cfg.scriptRules, library),
     };

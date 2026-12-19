@@ -19,6 +19,7 @@ import { verifyLog } from "./tasklog.js";
 import { usage, saveSettings, getSettings } from "./usage.js";
 import { schedules, dueNow } from "./scheduler.js";
 import { getBridge, launchFromBridge } from "./bridge.js";
+import { launchpadState, importSetup } from "./launchpad.js";
 
 const app = Fastify({ logger: { level: "info" } });
 const loopback = ["127.0.0.1", "::1", "localhost"].includes(config.host);
@@ -196,6 +197,10 @@ app.get("/api/docs/file", async (req, reply) => {
   if (!p.startsWith(config.docsDir + path.sep) || !fs.existsSync(p)) return reply.code(404).send();
   reply.header("content-type", "text/plain; charset=utf-8"); return fs.readFileSync(p, "utf8");
 });
+
+// ---------- launchpad ----------
+app.get("/api/launchpad", async () => launchpadState());
+app.post("/api/launchpad/import", async (req) => { const r = importSetup(req.body as any, who(req)); void getBridge(true).catch(() => {}); return r; });
 
 // ---------- command bridge ----------
 app.get("/api/bridge", async (req) => getBridge((req.query as any).refresh === "1"));
