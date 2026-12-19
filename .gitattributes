@@ -1,0 +1,4 @@
+# Windows scripts are stored with CRLF bytes as-is, so the GitHub ZIP download has CRLF too.
+*.cmd -text
+*.bat -text
+*.ps1 -text

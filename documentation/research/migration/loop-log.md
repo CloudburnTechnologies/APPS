@@ -10,7 +10,7 @@ Method (Karpathy's "autoresearch" pattern): keep one artifact (the runbook), mak
 | M | ×1 | manual technician steps per device |
 | U | ×2 | claims that rest on unverified/secondary sources and are not flagged |
 | R | ×2 | irreversible steps without an explicit rollback point |
-| A | ×1 | steps the Ops Console can't automate or gate |
+| A | ×1 | steps XIT Console App can't automate or gate |
 
 **Sources used:** Microsoft Q&A and Tech Community threads on hybrid→Entra join (no in-place conversion; reset + Autopilot; keep sync during coexistence); Microsoft message center MC1237727 and Learn "harden update" / version-history pages on Entra Connect Sync retirement; Directions on Microsoft (Cloud Sync direction); NinjaOne API community modules (script run / ticket comment endpoints).
 
