@@ -1,0 +1,8 @@
+{
+  // Static demo of the XIT Command Bridge. Deploy: node build.mjs && npx wrangler deploy
+  "name": "xit-command-bridge",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "workers_dev": true,
+  "preview_urls": false
+}

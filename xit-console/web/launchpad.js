@@ -8,7 +8,8 @@ const api = async (p, opt = {}) => {
 };
 
 /* ---------- theme toggles (shared with the bridge through localStorage) ---------- */
-function setTheme(theme, mode) {
+function setTheme(theme, mode, animate = true) {
+  if (animate && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) { document.startViewTransition(() => setTheme(theme, mode, false)); return; }
   if (theme) root.dataset.theme = theme; if (mode) root.dataset.mode = mode;
   try { localStorage.setItem("bridge.theme", root.dataset.theme); localStorage.setItem("bridge.mode", root.dataset.mode); } catch {}
   for (const b of document.querySelectorAll("#themeSeg button")) b.setAttribute("aria-checked", String(b.dataset.theme === root.dataset.theme));
@@ -16,7 +17,7 @@ function setTheme(theme, mode) {
 }
 $("#themeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.theme); });
 $("#modeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTheme(null, b.dataset.mode); });
-setTheme(root.dataset.theme, root.dataset.mode);
+setTheme(["xit", "starship", "obsidian", "neon", "mission", "nebula", "mono"].includes(root.dataset.theme) ? root.dataset.theme : "xit", root.dataset.mode, false);
 
 /* ---------- where each credential comes from ---------- */
 const WHERE = {

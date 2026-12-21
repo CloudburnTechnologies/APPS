@@ -39,3 +39,22 @@ Stopped after v6–v8: three iterations with no score gain. **Final: 5 (from 21)
 
 ## Ralph check (every build step)
 `ralph.cjs` (Playwright): 4 rings, 8 planets, 14 tickets, apps rendered, demo badge shown, ring and planet tooltips, all 12 theme × mode toggles with state and persistence, ticket HUD with ScreenConnect link, apply needs a second click, demo launch toast, script swap, customer HUD, Esc closes, Ctrl+K palette search and Enter, P1 filter, no horizontal overflow at 1920 and 1366. Final run: 0 errors, 0 failures.
+
+## Loop 2: XIT brand overhaul (2026-12-21)
+
+Metric (lower is better): C×3 clicks to the 6 common jobs over the 2-click budget, E×5 console/page errors,
+L×4 logo missing or off-brand in any theme/mode, H×2 header rows over one at 1920, P×2 frames over 17 ms at 1920.
+Start: C=2 (NinjaOne device was 2 clicks, back from customer to ticket closed the HUD), L=12, H=1 → score 56.
+
+| v | change | kept? | score |
+|---|---|---|---|
+| v1 | Inline XIT logo sprite (mark + wordmark) colored by theme tokens; XIT theme (navy/steel/red) as default | kept | 8 |
+| v2 | XIT mark is the sun of the star map; faint mark watermark in XIT theme | kept | 8 |
+| v3 | N1 (NinjaOne device) one-click button on every ticket row | kept | 5 |
+| v4 | HUD back stack: customer ⟶ ticket without closing | kept | 2 |
+| v5 | Demo badge rides on the title, connector lights never wrap | kept | 0 |
+| v6 | Ticker `will-change` / `contain` to cut 4K frame time | discarded: no gain (headless software compositor cost, not paint) | 0 |
+
+Click map (from the bridge, ≤2 clicks; 3 only to confirm a change):
+ticket HUD 1 · ScreenConnect join 1 · NinjaOne device 1 · customer HUD 1 · app 1 · theme 1 · ticket links 2 ·
+customer links/docs 2 · launch report script 2 · launch apply/install script 3 (arm, then confirm).

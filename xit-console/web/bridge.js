@@ -12,8 +12,9 @@ let D = null; // bridge data
 let ticketFilter = "all";
 
 /* ---------------- theme + mode toggles ---------------- */
-const THEMES = ["starship", "obsidian", "neon", "mission", "nebula", "mono"];
-function setTheme(theme, mode) {
+const THEMES = ["xit", "starship", "obsidian", "neon", "mission", "nebula", "mono"];
+function setTheme(theme, mode, animate = true) { // cross-fade with a View Transition where supported
+  if (animate && document.startViewTransition && !reduced.matches) { document.startViewTransition(() => setTheme(theme, mode, false)); return; }
   if (theme) root.dataset.theme = theme;
   if (mode) root.dataset.mode = mode;
   try { localStorage.setItem("bridge.theme", root.dataset.theme); localStorage.setItem("bridge.mode", root.dataset.mode); } catch {}
@@ -132,10 +133,10 @@ function renderMap() {
   const rings = [0.42, 0.66, 0.9];
   const planets = cs.map((c, i) => ({ c, orbit: rings[i % 3], a0: (i / cs.length) * Math.PI * 2 + i * 0.7, speed: 0.00002 + (3 - i % 3) * 0.000012, r: 5 + 11 * Math.sqrt(c.devices / maxDev) }));
   const hc = h => `var(--${h === "crit" ? "crit" : h === "warn" ? "warn" : "ok"})`;
-  svg.innerHTML = `<defs><radialGradient id="sunG"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs>
+  svg.innerHTML = `<defs><radialGradient id="sunG"><stop offset="0" stop-color="var(--ac)" stop-opacity=".9"/><stop offset=".4" stop-color="var(--ac)" stop-opacity=".35"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs>
     ${rings.map(k => `<ellipse class="orbit" cx="${cx}" cy="${cy}" rx="${(W / 2 - 24) * k}" ry="${(H / 2 - 14) * k}"/>`).join("")}
-    <circle cx="${cx}" cy="${cy}" r="22" fill="url(#sunG)" opacity=".85"/><circle class="sun" cx="${cx}" cy="${cy}" r="6"/>
-    <text x="${cx}" y="${cy + 34}" text-anchor="middle" style="fill:var(--mu);font:600 8px var(--mono);letter-spacing:.2em">XIT</text>
+    <circle cx="${cx}" cy="${cy}" r="34" fill="url(#sunG)" opacity=".22"/><circle class="core-ring" cx="${cx}" cy="${cy}" r="22"/>
+    <use class="core-mark" href="#xit-mark" x="${cx - 19}" y="${cy - 14.4}" width="38" height="28.8"/>
     ${planets.map((p, i) => `<g class="planet" data-i="${i}" tabindex="0" role="button" aria-label="${esc(`${p.c.name}: ${p.c.devices} devices, ${p.c.tickets ?? 0} tickets, health ${p.c.health}`)}">
       <circle class="halo" r="${p.r + 4}" stroke="${hc(p.c.health)}" ${p.c.health === "crit" ? `stroke-dasharray="2 2"` : ""}/>
       <circle class="body" data-h="${p.c.health}" r="${p.r}" fill="${hc(p.c.health)}" style="filter:drop-shadow(0 0 5px ${hc(p.c.health)})"/>
@@ -168,12 +169,13 @@ function renderTickets() {
   const risk = t => (Date.parse(t.slaDueAt) < Date.now() ? 0 : 10) + Number(t.priority[1]);
   const list = [...D.tickets].sort((a, b) => risk(a) - risk(b) || a.slaDueAt.localeCompare(b.slaDueAt)).filter(t => ticketFilter === "all" ? true : ticketFilter === "overdue" ? Date.parse(t.slaDueAt) < Date.now() : t.priority === ticketFilter);
   $("#ticketCount").textContent = D.tickets.length;
-  $("#tickets").innerHTML = list.map(t => { const s = slaText(t), sc = safeUrl(t.links?.screenconnect); return `<li class="tkrow"><button class="tk" data-id="${t.id}" style="--pc:var(--${t.priority.toLowerCase()})">
+  $("#tickets").innerHTML = list.map((t, i) => { const s = slaText(t), sc = safeUrl(t.links?.screenconnect), nj = safeUrl(t.links?.ninjaDevice); return `<li class="tkrow" style="--i:${i}"><button class="tk" data-id="${t.id}" style="--pc:var(--${t.priority.toLowerCase()})">
     <span class="bar"></span>
     <span><span class="t"><b>#${t.id}</b>${esc(t.subject)}</span><small>${esc(custName(t.customerId))} · ${esc(t.deviceName ?? "no device")} · ${esc(t.priority)} · ${esc(t.status)}</small></span>
     ${t.recommend ? `<span class="chip" title="Recommended script">▶ ${esc(t.recommend.title)}</span>` : "<span></span>"}
     <span class="sla" data-sla="${t.id}" data-over="${s.over ? 1 : 0}">${s.text}<br><small>${s.over ? "overdue" : "SLA left"}</small></span></button>
-    ${sc ? `<a class="zap" href="${esc(sc)}" target="_blank" rel="noopener noreferrer" title="ScreenConnect: join ${esc(t.deviceName ?? "")}" aria-label="ScreenConnect join ${esc(t.deviceName ?? "")}">⚡</a>` : `<span class="zap" aria-disabled="true" title="No ScreenConnect session matched">⚡</span>`}</li>`; }).join("")
+    ${sc ? `<a class="zap" href="${esc(sc)}" target="_blank" rel="noopener noreferrer" title="ScreenConnect: join ${esc(t.deviceName ?? "")}" aria-label="ScreenConnect join ${esc(t.deviceName ?? "")}">⚡</a>` : `<span class="zap" aria-disabled="true" title="No ScreenConnect session matched">⚡</span>`}
+    ${nj ? `<a class="zap nj" href="${esc(nj)}" target="_blank" rel="noopener noreferrer" title="NinjaOne: open ${esc(t.deviceName ?? "device")}" aria-label="NinjaOne device ${esc(t.deviceName ?? "")}">N1</a>` : `<span class="zap nj" aria-disabled="true" title="No NinjaOne device linked">N1</span>`}</li>`; }).join("")
     || `<li class="note">No tickets match this filter.</li>`;
 }
 $("#tickets").addEventListener("click", e => { const b = e.target.closest(".tk"); if (b) openTicket(Number(b.dataset.id)); });
@@ -203,6 +205,7 @@ function renderSide() {
   $("#lights").innerHTML = (D.connectors?.length ? D.connectors.filter(c => c.health !== "planned") : DEMO_CONNECTORS).slice(0, 7)
     .map(c => `<span class="light" data-h="${esc(D.demo && c.health !== "connected" ? "demo" : c.health)}" title="${esc(`${c.name}: ${c.health}`)}"><i></i>${esc(c.name.split(" ")[0])}</span>`).join("");
   $("#demoBadge").hidden = !D.demo;
+  if ("static" in root.dataset) { $("#demoBadge").textContent = "DEMO DATA"; $("#demoBadge").removeAttribute("href"); }
 }
 $("#ticker").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b?.dataset.c) openCustomer(Number(b.dataset.c)); });
 
@@ -226,7 +229,11 @@ for (const d of [hud, $("#palette")]) {
   d.addEventListener("cancel", e => { e.preventDefault(); closeDialog(d); });
 }
 $("#hudClose").addEventListener("click", () => closeDialog(hud));
-function openHud(html) { $("#hudBody").innerHTML = html; if (!hud.open) { hud.showModal(); fx.jump(); } bindTips($("#hudBody")); $("#hudClose").focus(); }
+const hudStack = []; let hudCur = null;
+function openHud(html, view) { // view = ["ticket"|"customer", id]; keeps a back stack while the HUD is open
+  if (!hud.open) hudStack.length = 0; else if (hudCur && view && hudCur.join() !== view.join()) hudStack.push(hudCur);
+  hudCur = view ?? null;
+  $("#hudBody").innerHTML = html + (hudStack.length ? `<button class="hud-back" data-back>‹ Back</button>` : ""); if (!hud.open) { hud.showModal(); fx.jump(); } bindTips($("#hudBody")); $("#hudClose").focus(); }
 
 function scriptBlock(t, rec) {
   const s = D.scripts?.find(x => x.id === rec.scriptId);
@@ -257,7 +264,7 @@ function openTicket(id) {
         <section><h4>Recommended script</h4>${t.recommend ? scriptBlock(t, t.recommend) : `<p class="note">No script matched.</p>`}
           ${others.length ? `<div class="other-scripts">${others.map(o => `<button data-pick="${esc(o.id)}">${esc(o.title)}<br><small>${esc(o.description).slice(0, 110)}</small></button>`).join("")}</div>` : ""}</section>
         <section><h4>Customer docs</h4><ul class="links">${(c.docs ?? []).map(d => `<li>${ext(d.url, `📄 ${esc(d.label)}`, "")}</li>`).join("") || `<li class="note">None yet: add them in data/bridge.json.</li>`}</ul></section>
-      </div></div>`);
+      </div></div>`, ["ticket", t.id]);
   $("#hudBody").dataset.ticket = t.id;
 }
 function openCustomer(id) {
@@ -278,10 +285,11 @@ function openCustomer(id) {
         <section><h4>Links</h4><div class="actions">${(c.links ?? []).map(l => ext(l.url, esc(l.label))).join("") || `<span class="note">None yet.</span>`}</div></section>
         <section><h4>Documentation</h4><ul class="links">${(c.docs ?? []).map(d => `<li>${ext(d.url, `📄 ${esc(d.label)}`, "")}</li>`).join("") || `<li class="note">None yet: add them in data/bridge.json.</li>`}</ul></section>
         <section><h4>Alerts</h4><ul class="links">${al.map(a => `<li><span style="color:var(--${a.severity === "crit" ? "crit" : a.severity === "warn" ? "warn" : "ac"})">●</span> ${esc(a.text)}</li>`).join("") || `<li class="note">All clear.</li>`}</ul></section>
-      </div></div>`);
+      </div></div>`, ["customer", c.id]);
 }
 
 $("#hudBody").addEventListener("click", async e => {
+  if (e.target.closest("[data-back]")) { const [k, id] = hudStack.pop(); hudCur = null; (k === "ticket" ? openTicket : openCustomer)(id); return; }
   const cust = e.target.closest("[data-cust]"); if (cust?.dataset.cust) return openCustomer(Number(cust.dataset.cust));
   const op = e.target.closest("[data-open]"); if (op) return openTicket(Number(op.dataset.open));
   const pick = e.target.closest("[data-pick]");
@@ -346,7 +354,7 @@ document.addEventListener("keydown", e => {
 /* ---------------- load ---------------- */
 async function load() {
   let live = null;
-  if (location.protocol.startsWith("http")) {
+  if (location.protocol.startsWith("http") && !("static" in root.dataset)) {
     try { const r = await fetch("/api/bridge", { headers: { accept: "application/json" } }); if (r.ok) live = await r.json(); else if (r.status === 401) location.href = "/"; } catch {}
   }
   D = live && !live.demo ? live : { ...demoBridge(), ...(live ? { apps: live.apps, scripts: live.scripts, connectors: live.connectors } : {}) };
@@ -360,6 +368,6 @@ async function load() {
   if (live?.warnings?.length) toast(`Some data could not load: ${live.warnings.join(" · ")}`);
   render();
 }
-setTheme(THEMES.includes(root.dataset.theme) ? root.dataset.theme : "starship", root.dataset.mode);
+setTheme(THEMES.includes(root.dataset.theme) ? root.dataset.theme : "xit", root.dataset.mode, false);
 await load();
 setInterval(() => { if (!document.hidden && !D?.demo && !document.querySelector("dialog[open]")) load(); }, 60_000);

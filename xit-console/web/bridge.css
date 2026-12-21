@@ -9,7 +9,21 @@ html { font-size: clamp(12px, 0.72vw, 30px); } /* scales the whole deck from lap
   --mono: "Cascadia Mono", ui-monospace, "SF Mono", Consolas, monospace;
   --disp: var(--font); --dw: 600; --ls: .22em; --r: 6px; --blur: 0px; --bw: 1px;
   --p1: var(--crit); --p2: var(--warn); --p3: var(--ac); --p4: var(--mu);
+  --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.4, .64, 1);
+  --lg-mark: var(--tx); --lg-mark2: var(--mu); --lg-red: #e74c3c; --lg-xit: var(--tx); --lg-tx: var(--tx);
 }
+/* 0 XIT Flagship: built from the XIT logo (navy #2C3E50, steel #9E9E9E, signal red #E74C3C) */
+[data-theme="xit"] { --disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; --dw: 650; --ls: .2em; --r: 12px; }
+[data-theme="xit"][data-mode="dark"] { color-scheme: dark;
+  --bg: radial-gradient(120% 90% at 85% -10%, #22374d 0%, #0c1621 48%, #060b11 100%); --bar: #08101aee; --pn: linear-gradient(180deg, #111e2bf2, #0c1620f2); --row: #142231; --hud: #0e1924f8; --chip: #e74c3c17;
+  --tx: #eef2f6; --mu: #8798aa; --ln: #213347; --ac: #e74c3c; --ac2: #e74c3c5c; --glow: #e74c3c55; --ok: #2fd49a; --warn: #f4b64e; --crit: #ff4d6a; --goTx: #fff;
+  --p3: #79a9d6; --p4: #9e9e9e; --hudsh: 0 2.4rem 6rem #000a, 0 0 0 1px #ffffff0d, inset 0 1px 0 #ffffff12; --dim: #03070bc4;
+  --lg-mark: #fff; --lg-mark2: #9e9e9e; --lg-xit: #fff; --lg-tx: #fff; }
+[data-theme="xit"][data-mode="light"] { color-scheme: light;
+  --bg: radial-gradient(120% 90% at 85% -10%, #ffffff 0%, #eef2f5 55%, #e3e9ef 100%); --bar: #ffffffe8; --pn: #ffffff; --row: #f4f6f8; --hud: #fffffffa; --chip: #e74c3c12;
+  --tx: #2c3e50; --mu: #6b7c8e; --ln: #dbe2e9; --ac: #d63c2c; --ac2: #e74c3c55; --glow: #e74c3c30; --ok: #138a5e; --warn: #b26b00; --crit: #d0204a; --goTx: #fff;
+  --p3: #2f6fae; --p4: #9e9e9e; --hudsh: 0 2rem 5rem #2c3e5026, 0 0 0 1px #2c3e5014; --dim: #e3e9efb8;
+  --lg-mark: #2c3e50; --lg-mark2: #2c3e50; --lg-xit: #2c3e50; --lg-tx: #2c3e50; }
 /* 1 Starship Bridge */
 [data-theme="starship"] { --disp: "Eurostile", "Bank Gothic", "Segoe UI", sans-serif; --ls: .32em; --r: 4px; --blur: 6px; }
 [data-theme="starship"][data-mode="dark"] { color-scheme: dark;
@@ -299,3 +313,80 @@ span.zap { opacity: .3; }
 [data-theme="starship"][data-mode="dark"] { --pn: #061228e0; --row: #0a1a35d0; --bar: #030814ee; }
 [data-theme="neon"][data-mode="dark"] { --pn: #1a0533e6; --row: #26073fd8; --bar: #10001fee; }
 [data-theme="nebula"] .fx-canvas { display: none; }
+
+/* =====================================================================
+   v2 overhaul: XIT brand, 2-click map, silky motion. Applies to every theme.
+   ===================================================================== */
+[data-theme="mono"] { --lg-red: var(--tx); --lg-mark2: var(--tx); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-variant-numeric: tabular-nums; }
+::selection { background: var(--ac); color: var(--goTx); }
+* { scrollbar-width: thin; scrollbar-color: var(--ln) transparent; }
+
+/* brand lockup */
+.brand { text-decoration: none; gap: 1rem; }
+.brand .lg { height: 2.1rem; width: auto; aspect-ratio: 438 / 59; display: block; overflow: visible; }
+.brand .div { width: 1px; align-self: stretch; margin: .25rem 0; background: var(--ln); }
+.brand .logo { font-size: .82rem; color: var(--tx); letter-spacing: var(--ls); }
+[data-theme="xit"] .brand .logo { color: var(--mu); font-weight: 600; }
+.brand .core { display: none; }
+
+/* XIT theme surfaces */
+[data-theme="xit"] .card { box-shadow: 0 1px 0 #ffffff08 inset, 0 1.2rem 3rem #0000002e; }
+[data-theme="xit"][data-mode="light"] .card { box-shadow: 0 1px 2px #2c3e5010, 0 .8rem 2.4rem #2c3e5012; border-color: #e6ebf0; }
+[data-theme="xit"] .card::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; border-radius: var(--r) var(--r) 0 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ac) 50%, transparent); opacity: .55; }
+[data-theme="xit"] h2::before { content: ""; width: .55rem; height: .55rem; background: var(--ac); clip-path: polygon(0 0, 100% 0, 100% 100%); flex: none; }
+[data-theme="xit"] .top { border-bottom-color: transparent; box-shadow: 0 1px 0 var(--ln); }
+[data-theme="xit"] .seg button[aria-checked="true"] { box-shadow: 0 .3rem 1rem var(--glow); }
+[data-theme="xit"][data-mode="dark"] .fx-nebula { display: block; background:
+  radial-gradient(40rem 30rem at 92% 4%, #e74c3c14, transparent 70%), radial-gradient(50rem 40rem at 4% 100%, #2c3e5066, transparent 70%); }
+[data-theme="xit"] .fx-mark { display: block; }
+.fx-mark { display: none; position: fixed; right: -6vw; bottom: -10vh; width: 46vw; aspect-ratio: 78 / 59; opacity: .035; pointer-events: none; z-index: 0; }
+[data-theme="xit"][data-mode="light"] .fx-mark { opacity: .05; }
+
+/* silky motion: one easing everywhere, GPU-only properties */
+.tk, .app, .btn, .zap, .seg button, .filters button, .light, .stats div, .load button, .other-scripts button, .steps button, .svc {
+  transition: transform .35s var(--ease), border-color .25s var(--ease), background-color .25s var(--ease), box-shadow .35s var(--ease), color .2s var(--ease), opacity .25s var(--ease); }
+.tk:hover, .tk:focus-visible { transform: translateX(.25rem); box-shadow: 0 .4rem 1.4rem #00000018; }
+.app:hover, .app:focus-visible { transform: translateY(-3px); }
+.btn:active, .zap:active, .tk:active, .app:active { transform: scale(.97); transition-duration: .08s; }
+@media (prefers-reduced-motion: no-preference) {
+  .tickets > li { animation: rise .5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 12) * 28ms); }
+  .apps > *, .stats > div, .load > li, .bay > li { animation: rise .55s var(--ease) both; }
+  .ring .seg-arc { animation: draw 1.1s var(--ease) both; }
+  .hud-inner > * { animation: rise .45s var(--ease) both; }
+  .hud-inner > :nth-child(2) { animation-delay: 30ms; } .hud-inner > :nth-child(3) { animation-delay: 60ms; } .hud-inner > :nth-child(4) { animation-delay: 90ms; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(.5rem); } }
+@keyframes draw { from { stroke-dasharray: 0 400; } }
+.hud, .palette { transition-duration: .42s; transition-timing-function: var(--ease); }
+
+/* theme switch: cross-fade the whole page with a View Transition */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: var(--ease); }
+
+/* HUD breadcrumbs (back without closing) */
+.hud-back { position: absolute; top: .8rem; right: 3.6rem; height: 2.2rem; padding: 0 .8rem; border-radius: 99px; border: var(--bw) solid var(--ln); background: var(--row); color: var(--mu); font: 600 .74rem var(--font); }
+.hud-back:hover { color: var(--tx); border-color: var(--ac); }
+
+/* 2-click map: each ticket row carries its two most used actions */
+.tkrow { grid-template-columns: 1fr 2.6rem 2.6rem; }
+.zap.nj { font: 800 .7rem var(--mono); letter-spacing: .04em; }
+
+/* star map: the XIT mark is the sun */
+#starmap .core-mark { filter: drop-shadow(0 0 6px var(--glow)); }
+#starmap .core-ring { fill: none; stroke: var(--ac); stroke-width: .8; opacity: .5; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) { #starmap .core-ring { animation: corePulse 4s var(--ease) infinite; } }
+@keyframes corePulse { 0% { transform: scale(.7); opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
+
+/* static (Cloudflare demo) build: nothing that needs the local console */
+[data-static] :is(.back, .navlinks) { display: none; }
+[data-static] .demo-badge { pointer-events: none; }
+
+/* 4K: keep hairlines crisp and give the deck more air on very large screens */
+@media (min-width: 2560px) { .deck { gap: 1.4rem; padding: 1.4rem 2rem; } .top { padding: .9rem 2rem; } }
+/* Karpathy v2.1: header fits on one row at 1920 (badge rides on the title, lights never wrap) */
+.brand .logo { display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
+.brand .demo-badge { font-size: .58rem; padding: .15rem .5rem; letter-spacing: .1em; }
+.lights { flex-wrap: nowrap; min-width: 0; overflow: hidden; gap: .35rem; }
+.light { font-size: .66rem; padding: .18rem .5rem; }
+@media (max-width: 1700px) { .light { font-size: 0; gap: 0; padding: .3rem; } .light i { width: .55rem; height: .55rem; } }
